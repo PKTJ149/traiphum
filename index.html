@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<link rel="icon" href="data:," />
+<title>Traiphum – The Three Worlds</title>
+<meta name="description" content="Traiphum, the three worlds of Thai Buddhist cosmology. Walk through the six heavens in 3D." />
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First-person view of a celestial palace"></canvas>
+
+<div id="hud" aria-live="polite" hidden>
+  <div id="dot"></div>
+  <div id="markers"></div>
+  <p id="area"></p>
+  <button id="prompt" hidden><kbd>E</kbd><span></span></button>
+  <p id="hint"></p>
+  <button id="places" aria-label="Menu and places found"><span id="pips"></span><b id="count"></b><span id="menu">Menu</span></button>
+  <button id="map" type="button" aria-label="Open the map of the whole place" aria-expanded="false"><div><img alt=""></div><svg viewBox="-40 -40 80 80" aria-hidden="true"><defs><radialGradient id="sight" cx="0" cy="0" r="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f28a1e" stop-opacity=".85"/><stop offset="1" stop-color="#f28a1e" stop-opacity="0"/></radialGradient></defs><path d="M0 0L-19 -31A36 36 0 0 1 19 -31Z" fill="url(#sight)"/><path d="M0 -9.5L7 7.5L0 3.800L-7 7.500Z" fill="#c2410c" stroke="#fff8ea" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <button id="help" type="button" aria-controls="keys" aria-expanded="false"><kbd>H</kbd><span>Controls</span></button>
+  <section id="keys" class="off">
+    <dl>
+      <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk (or arrow keys)</dd>
+      <dt><kbd>Mouse</kbd></dt><dd>Look around</dd>
+      <dt><kbd>Shift</kbd></dt><dd>Walk faster</dd>
+      <dt><kbd>Space</kbd></dt><dd>Hop</dd>
+      <dt><kbd>E</kbd></dt><dd>Inspect a place</dd>
+      <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
+      <dt><kbd>Scroll</kbd></dt><dd>Wider or closer view</dd>
+      <dt><kbd>N</kbd></dt><dd>Large map</dd>
+      <dt><kbd>H</kbd></dt><dd>Hide this panel</dd>
+      <dt><kbd>Esc</kbd><kbd>Q</kbd></dt><dd>Menu and exit</dd>
+    </dl>
+  </section>
+  <div id="stick"><i></i></div>
+</div>
+
+<section id="words" hidden><i></i><h2 data-l></h2><h3 data-l lang="th"></h3><p data-l></p><p data-l lang="th"></p></section>
+
+<article id="card" hidden>
+  <h2></h2><p></p>
+  <button id="cardClose">Keep walking <kbd>E</kbd></button>
+</article>
+
+<div id="opening" aria-hidden="true"><canvas></canvas></div>
+
+<section id="gate" aria-labelledby="gateAsk" hidden></section>
+
+<main id="title" class="sketching building">
+  <canvas id="sketch" aria-hidden="true"></canvas>
+  <div id="picture"></div>
+  <p id="brand"><img src="/src/logo/small.webp" width="660" height="331" alt="Traiphum – The Three Worlds" draggable="false"></p>
+  <button id="worlds" type="button">All three worlds</button>
+  <div class="inner">
+    <h1 id="heaven">Catumaharajika Heaven</h1>
+    <p id="thai" lang="th"></p>
+    <div id="act">
+      <div id="load" role="status"><span id="pct">0%</span><span id="what">Preparing the paper</span></div>
+      <button id="enter" disabled>Enter the heaven</button>
+      <p id="turn">Drag to turn the view<br><span class="mouse">Scroll</span><span class="finger">Pinch</span> to move closer</p>
+      <div id="bar" hidden><i></i></div>
+    </div>
+  </div>
+  <div id="pins" role="group" aria-label="Choose where to go" hidden></div>
+  <div id="choose" hidden><button id="back" type="button">Back</button><p><span class="mouse">Click</span><span class="finger">Tap</span> a city or Mount Meru to go in. Drag to look around.</p></div>
+  <div id="wide" hidden>
+    <p><b id="wideName"></b><small id="wideThai" lang="th"></small></p>
+    <div>
+      <div><button id="wideBack" type="button">Back</button><button id="wideGo" type="button">Enter the city</button></div>
+      <p class="how">Drag to look around the city, <span class="mouse">scroll</span><span class="finger">pinch</span> to move closer</p>
+    </div>
+  </div>
+  <nav id="heavens" aria-label="Choose a heaven"></nav>
+</main>
+
+<dialog id="ask" tabindex="-1" aria-labelledby="askTitle askThai">
+  <i aria-hidden="true"></i>
+  <h2 id="askTitle"></h2><p id="askThai" lang="th"></p>
+  <div><button id="askStay" type="button"><b>Stay here</b><small lang="th">อยู่ที่นี่ต่อ</small></button><button id="askGo" type="button"><b>Yes, go</b><small lang="th">ยืนยัน ไปเลย</small></button></div>
+</dialog>
+
+<dialog id="pause">
+  <h2>Paused</h2>
+  <label>Look speed <input id="sens" type="range" min="0.3" max="2.2" step="0.05" value="1" /></label>
+  <label>View width <input id="width" type="range" min="45" max="90" step="1" value="57" /></label>
+  <label>Sound <input id="vol" type="range" min="0" max="1" step="0.02" value="0.8" /></label>
+  <label>Picture quality
+    <select id="qual"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Fast</option></select>
+  </label>
+  <h3>Places</h3>
+  <ol id="list"></ol>
+  <div class="row"><button id="resume">Resume</button><button id="restart" class="quiet">Back to the lake</button><button id="look" class="quiet" hidden>See the whole city</button><button id="overview" class="quiet">Back to overview</button></div>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

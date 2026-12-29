@@ -1,0 +1,6 @@
+#mm{position:fixed;z-index:110;padding:0;border:0;background:none;cursor:pointer}
+#mm .hz{position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle closest-side,rgb(24 22 60 / .5) 0 74%,rgb(24 22 60 / .3) 84%,rgb(24 22 60 / .1) 93%,transparent 100%)}
+#mm .disc{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle closest-side,#000 88%,transparent 100%);mask:radial-gradient(circle closest-side,#000 88%,transparent 100%)}
+#mm img{position:absolute;left:0;top:0;max-width:none;filter:contrast(1.12) saturate(1.1) brightness(.97)}
+#mm i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;box-sizing:border-box;border:1.500px solid #6B3A05;background:#FFF3D6;border-radius:1px}#mm i.on{background:#E39A1C}
+#mm .me{position:absolute;left:0;top:0;width:80px;height:80px;filter:drop-shadow(0 1px 2px rgb(16 18 44 / .6))}

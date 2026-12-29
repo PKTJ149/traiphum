@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+.env*
+
+# Made by `npm run build`
+dist/
+celestial-palace.html
+
+# Working pictures and videos
+views/
+
+# One-off scripts with paths of one computer
+docs/superpowers/specs/map/top.mjs
+docs/superpowers/specs/map/mapdata.mjs

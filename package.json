@@ -1,0 +1,22 @@
+{
+  "name": "celestial-palace",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5199",
+    "bake": "node tools/bake.mjs",
+    "build": "npm run bake && vite build && cp dist/index.html celestial-palace.html",
+    "test": "node test/walk.mjs 2 && node test/walk.mjs 1 && node test/walk.mjs 3 && node test/walk.mjs 4 && node test/walk.mjs 5 && node test/walk.mjs 6 && node test/walk.mjs south && node test/walk.mjs west"
+  },
+  "dependencies": {
+    "@fontsource/charm": "^6.0.1",
+    "@fontsource/sarabun": "^6.0.1",
+    "@fontsource/trirong": "^6.0.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
