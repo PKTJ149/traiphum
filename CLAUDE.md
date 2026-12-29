@@ -18,7 +18,7 @@ node test/walk.mjs 6 0       # heaven 6 is large: 0, 1, 2, 3 and roam are parts 
 ```
 
 - `celestial-palace.html` is the deliverable the user opens by double-clicking. It is a build output, so run `npm run build` after changing `src/`, and never edit it by hand.
-- There is no linter. This folder is not a git repository, so there is no history to fall back on: keep a copy before large changes.
+- There is no linter. The code is in the private GitHub repository `PKTJ149/Triphum`, branch `main`. `celestial-palace.html`, `dist/` and `views/` (working pictures and videos) are not in it: after a fresh clone run `npm install` and `npm run build`. Commit or push only when the user asks.
 
 Useful dev addresses: `?heaven=2`, `3`, `4`, `5` or `6` opens that heaven, `?city=south` opens the City of the South directly, and `?city=south&part=gate,palace` builds only those steps of it (step ids are in `src/world/south/index.js`). The same works with `?city=west` and `src/world/west/index.js`, with `?heaven=3` and `src/world/h3/index.js`, with `?heaven=4` and `src/world/h4/index.js`, with `?heaven=5` and `src/world/h5/index.js`, and with `?heaven=6` and `src/world/h6/index.js`.
 
