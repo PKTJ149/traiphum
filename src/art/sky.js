@@ -128,17 +128,25 @@ export async function bakeSky(renderer, onStep, P = DAY) {
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true,
-    uniforms: { uP: { value: rt.texture }, uSun: { value: SUN }, uT: { value: 0 } },
+    uniforms: { uP: { value: rt.texture }, uSun: { value: SUN.clone() }, uT: { value: 0 }, uW: { value: new THREE.Vector4(0, 0, 0, 1) }, uMoon: { value: new THREE.Vector3(0, -1, 0) } }, // uW: how much of midday, of evening and of night, and how far the sun is up; set by game/daytime.js
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww*vec4(1.,1.,.999999,1.); }`,
-    fragmentShader: skyCode(P) + `uniform sampler2D uP; uniform vec3 uSun; uniform float uT; varying vec3 vD;
+    fragmentShader: skyCode(P) + (P.paintFns || '') + `uniform sampler2D uP; uniform vec3 uSun; uniform float uT; uniform vec4 uW; uniform vec3 uMoon; varying vec3 vD;
       float h(vec3 p){ return fract(sin(dot(p,vec3(12.98,78.23,37.7)))*43758.5); }
       void main(){ vec3 d=normalize(vD); float el=asin(clamp(d.y,-1.,1.));
-        vec3 c=skyCol(d,uSun);
+        vec3 c=skyCol(d,uSun); float hi=max(d.y,0.);
+        if(uW.x+uW.y+uW.z>0.){ float az=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5));
+          c=mix(c,mix(vec3(.56,.74,.96),vec3(.075,.22,.66),pow(hi,.55))+vec3(1.,.95,.82)*pow(max(dot(d,uSun),0.),40.)*.5,uW.x*.88);
+          vec3 e=mix(vec3(1.25,.52,.20),vec3(.82,.34,.44),smoothstep(0.,.26,hi)); e=mix(e,vec3(.17,.15,.44),smoothstep(.18,.75,hi)); c=mix(c,e*mix(.55,1.1,az)+vec3(1.,.42,.14)*pow(max(dot(d,uSun),0.),7.)*.7,uW.y*.92);
+          c=mix(c,mix(vec3(.42,.36,.36),vec3(.085,.095,.17),pow(hi,.42))+vec3(.5,.18,.05)*pow(az,6.)*exp(-hi*9.)*(1.-smoothstep(-.1,-.4,uSun.y)),uW.z); }
         vec3 g=floor(d*210.); float st=step(${(1 - P.stars).toFixed(4)},h(g))*smoothstep(${P.stars > 0.002 ? '.12,.4' : '.45,.8'},d.y); c+=st*vec3(.7,.75,.9)*(.5+.5*sin(uT*1.5+h(g+3.)*40.))*.6;
-        float s=max(dot(d,uSun),0.); c+=vec3(1.,.9,.7)*smoothstep(.9988,.9996,s)*14.*${P.disc.toFixed(2)};
+        ${P.paint || ''}
+        if(uW.z>.01){ vec3 sk=vec3(0.); for(int L=0;L<3;L++){ float S=L==0?60.:L==1?120.:210.; vec3 g2=floor(d*S), o=vec3(h(g2+1.),h(g2+2.),h(g2+4.))*.5+.25; float n=h(g2+7.), on2=step(L==0?.975:L==1?.965:.955,n), rr=length(fract(d*S)-o)/S, sz=(L==0?.0026:L==1?.0017:.0011)*(.6+.8*h(g2+5.)); sk+=on2*smoothstep(sz,sz*.2,rr)*mix(vec3(1.4,1.1,.8),vec3(.9,1.05,1.3),h(g2+9.))*(.5+.9*h(g2+5.))*(.75+.25*sin(uT*1.6+n*400.)); }
+          c+=sk*6.*uW.z*smoothstep(-.02,.16,d.y); float mo=dot(d,uMoon), r2=acos(clamp(mo,-1.,1.)); vec3 X=normalize(cross(uMoon,vec3(0.,1.,0.))), Y=cross(X,uMoon); vec2 m2=vec2(dot(d,X),dot(d,Y))/.036; float sea=smoothstep(.2,.9,sin(m2.x*3.1+1.)*sin(m2.y*2.6+m2.x)+.35*sin(m2.x*7.+m2.y*5.));
+          c=mix(c,vec3(8.5,6.6,4.0)*(1.-.32*sea)*(1.-.25*dot(m2,m2)),uW.z*smoothstep(.0365,.0345,r2)); c+=vec3(1.5,1.3,.95)*(exp(-r2*26.)*.8+exp(-r2*7.)*.28)*uW.z; }
+        float s=max(dot(d,uSun),0.); c+=vec3(1.,.9,.7)*smoothstep(.9988,.9996,s)*14.*${P.disc.toFixed(2)}*uW.w;
         vec2 uv=vec2(atan(d.x,-d.z)/6.2831853+.5, (el/1.5707963+.28)/.86);
-        vec4 k=textureLod(uP, vec2(uv.x,clamp(uv.y,.002,.998)),0.); k*=smoothstep(1.,.93,uv.y);
-        c=c*(1.-k.a)+k.rgb; c+=vec3(1.,.72,.38)*pow(s,18.)*.35*k.a;
+        vec4 k=textureLod(uP, vec2(uv.x,clamp(uv.y,.002,.998)),0.); k*=smoothstep(1.,.93,uv.y); k.rgb*=mix(vec3(1.),vec3(1.04,1.12,1.16),uW.x)*mix(vec3(1.),vec3(1.10,.80,.72),uW.y)*mix(vec3(1.),vec3(.62,.60,.62),uW.z);
+        c=c*(1.-k.a)+k.rgb; c+=vec3(1.,.72,.38)*pow(s,18.)*.35*k.a*uW.w;
         gl_FragColor=vec4(c,1.); }` }));
   dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'sky';
   onStep(1);
@@ -146,12 +154,12 @@ export async function bakeSky(renderer, onStep, P = DAY) {
 }
 
 // Light probe for reflections: the sky above, warm marble and gold bounce below.
-export function bakeEnv(renderer, dome) {
+export function bakeEnv(renderer, dome, low3 = [0.95, 0.72, 0.42], k = 1) {
   const s = new THREE.Scene(); const d = dome.clone(); d.scale.setScalar(10); s.add(d);
-  const low = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16, 0, 6.2832, 1.62, 1.55), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.72, 0.42), side: THREE.BackSide }));
+  const low = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16, 0, 6.2832, 1.62, 1.55), new THREE.MeshBasicMaterial({ color: new THREE.Color(...low3), side: THREE.BackSide }));
   s.add(low);
   for (const [x, y, z, w, c] of [[-4, 3, 3, 3, [3.4, 2.7, 1.8]], [4, 2.2, 3, 2, [1.6, 1.3, 1]], [0, 1, 5, 4, [1.2, .95, .7]]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: new THREE.Color(...c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
   }
   const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(s, 0.02, 0.1, 50); p.dispose(); return rt.texture;
 }

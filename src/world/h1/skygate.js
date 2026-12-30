@@ -1,4 +1,5 @@
-// The way up to the second heaven: a great golden gate on the second level of Mount Meru, a short path under its arch, and a round door of light.
+// The way down to the human world: a great golden gate on the second level of Mount Meru, a short path under its arch, and a round door of light.
+// (Until the mountain was rebuilt this was the way up to Tavatimsa; that door now stands in the throne hall on the summit, see throne.js.)
 import { box, loft, lathe, tube, sheet, circlePoly, rectPoly } from '../../core/geo.js';
 import { post, wall } from '../../core/map.js';
 import { decal, lotusLamp, petalGeo } from '../palace.js';
@@ -6,9 +7,10 @@ import { MERU, HEART, TAU } from './terrain.js';
 import { leaf, pedestal, gemLite } from './parts.js';
 import { rubyGate } from '../south/gate.js';
 import { F } from './figures.js';
+import { floodAt } from '../../art/lampfield.js';
 import { doorTo } from '../../art/doorlight.js';
 
-export const SKY = { gate: 43, door: 35.4, s: 0.66, r: 3.9 }; // distances from the middle of the mountain, size of the gate, radius of the door
+export const SKY = { gate: HEART.r - 4, door: HEART.r - 10.6, s: 0.5, r: 3.0 }; // distances from the middle of the mountain, size of the gate, radius of the door
 const G = 'goldPlain', y = HEART.y, X = MERU.x, Z = MERU.z;
 
 // The door of light on its open lotus, 5.2 wide to each side. both: light on the back as well, for a door you can walk round
@@ -28,15 +30,16 @@ export function skyGate(c, heart) {
   const { gate, door, s, r } = SKY, gz = Z + gate, dz = Z + door;
   c.zone = 'skygate'; c.at(X, y, gz, 0, s, () => c.wear({ panelRed: 'panelBlue', gemRed: 'emerald', gemPink: 'sapphire', gemBlue: 'aqua' }, () => rubyGate(c)));
   for (const q of [-1, 1]) { for (const [u, p] of [[9.2, 2.7], [18, 2.1], [22.1, 1.5]]) post(X + q * u * s, gz, p * s, y - 1, y + 12); wall(X + (q > 0 ? 18 : -22) * s, X + (q > 0 ? 22 : -18) * s, gz - 0.6, gz + 0.6, y - 1, y + 9); }
+  floodAt(c, X, y, gz + 5, { r: 19, k: 0.85 }); // light from below at night
   // the path under the arch
-  c.zone = 'skypath'; for (const q of [-1, 1]) decal(c, 'strip', X + q * 3.3, y + 0.014, Z + 47, 19, 0.8, Math.PI / 2, [10, 1]);
-  for (const q of [-1, 1]) for (const d of [39.6, 47.6]) { lotusLamp(c, X + q * 4.6, y, Z + d, 1.3); post(X + q * 4.6, Z + d, 0.7, y - 1, y + 3); }
+  c.zone = 'skypath'; for (const q of [-1, 1]) decal(c, 'strip', X + q * 3.3, y + 0.014, Z + HEART.r - 0.5, 17, 0.8, Math.PI / 2, [10, 1]);
+  for (const q of [-1, 1]) for (const d of [HEART.r - 7.4, HEART.r + 1.6]) { lotusLamp(c, X + q * 4.6, y, Z + d, 1.3); post(X + q * 4.6, Z + d, 0.7, y - 1, y + 3); }
   // the door of light, standing on an open lotus
-  c.at(X, y, dz, 0, 1, () => lightDoor(c, r));
+  c.at(X, y, dz, 0, 1, () => lightDoor(c, r, { light: doorTo('plaza') }));
   wall(X - 5, X + 5, dz - 3, dz + 0.9, y - 1, y + 9);
   // crystal lotuses and winged guardians on both sides of the gate
   c.zone = 'skypath'; for (const q of [-1, 1]) {
-    c.at(X + q * 8.4, y, Z + 50.4, -q * 0.25, 1, () => { pedestal(c, 1.7, 1.0); heart(c); }); post(X + q * 8.4, Z + 50.4, 1.5, y - 1, y + 5);
-    c.at(X + q * 11.8, y, Z + 47.4, -q * 0.3, 1, () => { pedestal(c, 1.4, 1.3); c.at(0, 1.3, 0, 0, 1.9, () => F.winged(c)); }); post(X + q * 11.8, Z + 47.4, 1.3, y - 1, y + 6);
+    c.at(X + q * 6.3, y, Z + HEART.r + 10, -q * 0.25, 1, () => { pedestal(c, 1.7, 1.0); heart(c); }); post(X + q * 6.3, Z + HEART.r + 10, 1.5, y - 1, y + 5);
+    c.at(X + q * 9.6, y, Z + HEART.r + 6.4, -q * 0.3, 1, () => { pedestal(c, 1.4, 1.3); c.at(0, 1.3, 0, 0, 1.9, () => F.winged(c)); }); post(X + q * 9.6, Z + HEART.r + 6.4, 1.3, y - 1, y + 6);
   }
 }

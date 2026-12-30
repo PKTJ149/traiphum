@@ -1,9 +1,10 @@
 // Thai architectural vocabulary: roofs with chofa and bai raka, redented towers,
 // lotus columns, balustrades, pavilions. Each function adds parts to a Builder.
+import { spireAt } from '../art/lampfield.js';
 import * as THREE from 'three';
 import { box, loft, lathe, tube, sheet, sweepBar, leaf, flatPoly, rectPoly, redentPoly, circlePoly, ball } from '../core/geo.js';
 
-const RED = redentPoly(1);
+const RED = redentPoly(1), EDGES = RED.filter(([x, z]) => x > 0 && z > 0).filter(([x, z], k, L) => !L.some(([a, b]) => (a > x + 1e-6 && b >= z - 1e-6) || (a >= x - 1e-6 && b > z + 1e-6)));
 const gem = (r, h = 1.35) => loft(circlePoly(r, 6), [[0.05, -r * h], [1, -r * 0.1], [1, r * 0.12], [0.62, r * 0.55]], { top: true });
 
 export function gemStone(c, mat, x, y, z, r, ry = 0, rx = Math.PI / 2) { // faceted jewel in a gold collar, facing +z by default
@@ -13,7 +14,8 @@ export function gemStone(c, mat, x, y, z, r, ry = 0, rx = Math.PI / 2) { // face
 
 // ---------- spires
 const lotusRings = (r, y, n, k, fat) => { const p = []; let R = r, Y0 = y; for (let i = 0; i < n; i++) { const h = R * fat; p.push([R * 0.78, Y0], [R, Y0 + h * 0.25], [R, Y0 + h * 0.5], [R * 0.72, Y0 + h]); Y0 += h; R *= k; } return [p, R, Y0]; };
-export function spire(c, r, h, seg = 12) { // bell, stacked lotus rings, long needle
+export const spire = (c, ...o) => gilded(c, () => spireOf(c, ...o));
+function spireOf(c, r, h, seg = 12) { // bell, stacked lotus rings, long needle
   const p = [[r * 1.25, 0], [r * 1.25, r * 0.12], [r * 1.02, r * 0.2], [r, r * 0.3], [r * 0.9, r * 0.8], [r * 0.66, r * 1.25], [r * 0.52, r * 1.4], [r * 0.7, r * 1.46], [r * 0.7, r * 1.6]];
   const [q, R, y] = lotusRings(r * 0.56, r * 1.6, 9, 0.86, 0.42);
   const top = [[R * 0.9, y], [R * 0.95, y + (h - y) * 0.1], [R * 0.36, y + (h - y) * 0.62], [R * 0.75, y + (h - y) * 0.64], [R * 0.75, y + (h - y) * 0.67], [R * 0.3, y + (h - y) * 0.69], [R * 0.16, y + (h - y) * 0.88], [R * 0.42, y + (h - y) * 0.9], [R * 0.3, y + (h - y) * 0.94], [0.004, h]];
@@ -23,7 +25,8 @@ export function spire(c, r, h, seg = 12) { // bell, stacked lotus rings, long ne
 // ringed lotus cone, then a long needle with small umbrellas. r = half width of the lowest eave, H = total height.
 const FAR_PLAN = [[-0.8, 0.9], [0.8, 0.9], [0.9, 0.8], [0.9, -0.8], [0.8, -0.9], [-0.8, -0.9], [-0.9, -0.8], [-0.9, 0.8]];
 const CORNERS = [[0.66, 1, 0.12], [0.84, 0.84, Math.PI / 4], [1, 0.66, Math.PI / 2 - 0.12]];
-export function crown(c, r, { H = r * 6.4, tiers = r > 6 ? 7 : r > 2.4 ? 6 : r > 1.3 ? 5 : r > 0.6 ? 4 : 3, rz = r, lod = r < 1.3 ? 1 : 0, seg = r > 6 ? 20 : r > 2 ? 14 : 7, spireH, gab, petal = 'goldPlain', ring = 'goldPlain' } = {}) { // petal, ring: other materials for the rows of small leaves and the lotus rings
+export const crown = (c, r, o) => { let H; gilded(c, () => { H = crownOf(c, r, o); }); if (c.zone !== 'far') spireAt(c, r); return H; };
+function crownOf(c, r, { H = r * 6.4, tiers = r > 6 ? 7 : r > 2.4 ? 6 : r > 1.3 ? 5 : r > 0.6 ? 4 : 3, rz = r, lod = r < 1.3 ? 1 : 0, seg = r > 6 ? 20 : r > 2 ? 14 : 7, spireH, gab, petal = 'goldPlain', ring = 'goldPlain' } = {}) { // petal, ring: other materials for the rows of small leaves and the lotus rings
   const far = c.zone === 'far' || c.simple, RP = far ? FAR_PLAN : RED; if (far) seg = 5; // same outline, fewer faces for islands nobody can walk to
   const T = H * 0.35, kz = rz / r, R = (t) => r * (0.24 + 0.76 * Math.pow(1 - t, 1.55)), ys = [0]; // concave profile
   let sum = 0; const hs = Array.from({ length: tiers }, (_, i) => { const h = 1 - (0.42 * i) / tiers; sum += h; return h; }); hs.forEach((h) => ys.push(ys[ys.length - 1] + (h / sum) * T));
@@ -35,7 +38,7 @@ export function crown(c, r, { H = r * 6.4, tiers = r > 6 ? 7 : r > 2.4 ? 6 : r >
       c.add('gold', loft(RP, [[e * 0.975, h * 0.5], [(e * 0.6 + neck * 0.4), h * 0.66], [neck * 1.02, h * 1.0]]));
       const L = Math.min(h * 0.72, e * 0.38); if (far && L < 0.5) return;
       for (let q = 0; q < 4; q++) c.at(0, h * 0.46, 0, (q * Math.PI) / 2, 1, () => {
-        for (const [x, z, a] of CORNERS) if (!lod || a > 0.5 && a < 1) c.add('goldPlain', leaf(L * 0.52, L * (lod ? 1.25 : 1.15), L * 0.13, -0.12 * L), x * e * 0.985, 0, z * e * 0.985, a); // upturned corner flames
+        for (const [x, z, a] of CORNERS) if (c.simple) { if (a > 0.5 && a < 1) c.add('goldPlain', loft([[-0.5, 0], [0, 0.35], [0.5, 0], [0, -0.35]], [[L * 0.62, -L * 0.1], [L * 0.4, L * 0.55], [0.01, L * 1.2]]), x * e * 0.94, 0, z * e * 0.94, a); } else if (!lod || a > 0.5 && a < 1) c.add('goldPlain', leaf(L * 0.52, L * (lod ? 1.25 : 1.15), L * 0.13, -0.12 * L), x * e * 0.985, 0, z * e * 0.985, a); // upturned corner flames
         const n = lod ? 0 : Math.max(1, Math.round((e * 0.62) / (L * 0.62))); for (let k = 1; k <= n; k++) for (const s of [-1, 1]) c.add(petal, leaf(L * 0.4, L * 0.62, L * 0.1), (s * k * e * 0.6) / (n + 0.4), 0, e * 0.99);
         c.add('goldPlain', leaf(L * 0.95, L * 1.35, L * 0.2), 0, 0, e * 1.0); if (!lod && L > 0.9) gemStone(c, i % 2 ? 'aqua' : 'emerald', 0, L * 0.46, e + L * 0.2, L * 0.12);
       });
@@ -128,7 +131,12 @@ export function gable(c, { w, h, z0, z1, n = 3, step = 1.6, front = true, back =
 }
 
 // ---------- columns, windows, plinths, railings
-export function column(c, h, r, seg = 0, body = 'pearl') {
+// In the white city everything golden is turned into silver. Spires and columns keep their gold even there.
+export const GILT = { gold: 'gold', goldBig: 'goldBig', goldPlain: 'goldPlain', goldSmooth: 'goldSmooth', coffer: 'coffer' }, TOWN = new Set(['tileRed', 'tileGreen', 'tileBlue', 'tileSilver']);
+export const gilded = (c, fn) => (c.skin?.goldPlain === 'silverPlain' ? c.wear(GILT, fn) : fn());
+export const column = (c, ...o) => gilded(c, () => columnOf(c, ...o));
+function columnOf(c, h, r, seg = 0, body = 'pearl') {
+  if (TOWN.has(c.skin?.tile)) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [u, v] of EDGES) c.add('goldPlain', box(r * 0.13, h - r * 4.5, r * 0.13), sx * u * r * 0.95, r * 1.1, sz * v * r * 0.95); // golden edges on the redented corners
   const P = RED, b = r * 1.5;
   c.add('goldPlain', loft(P, [[b, 0], [b, r * 0.5], [r * 1.25, r * 0.7], [r * 1.35, r * 0.95], [r * 1.05, r * 1.15]]));
   c.add(body, loft(P, [[r, r * 1.15], [r * 0.9, h - r * 3.4]]));

@@ -7,7 +7,9 @@
     "dev": "vite --port 5199",
     "bake": "node tools/bake.mjs",
     "build": "npm run bake && vite build && cp dist/index.html celestial-palace.html",
-    "test": "node test/walk.mjs 2 && node test/walk.mjs 1 && node test/walk.mjs 3 && node test/walk.mjs 4 && node test/walk.mjs 5 && node test/walk.mjs 6 && node test/walk.mjs south && node test/walk.mjs west"
+    "build:web": "vite build --mode web",
+    "deploy": "npm run build:web && npx wrangler pages deploy dist-web --project-name traiphum --branch main",
+    "test": "node test/walk.mjs 2 && node test/walk.mjs 1 && node test/walk.mjs 3 && node test/walk.mjs 4 && node test/walk.mjs 5 && node test/walk.mjs 6 && node test/walk.mjs south && node test/walk.mjs west && node test/walk.mjs plaza"
   },
   "dependencies": {
     "@fontsource/charm": "^6.0.1",

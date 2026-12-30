@@ -50,7 +50,7 @@ export function polish(mat, U) {
 
 // Water as a curtain of fine strands with clear blue between them. Unlike the plain version it keeps its strands from far away, because the
 // pattern is calculated for every pixel instead of being read from a picture that blurs with distance.
-const CURTAIN = `uniform float uT; varying vec2 vUv; varying vec3 vS; varying float vZ,vK;
+const CURTAIN = `uniform vec3 uTint; uniform float uT; varying vec2 vUv; varying vec3 vS; varying float vZ,vK;
   float hs(vec2 p){ p=fract(p*vec2(.1031,.1137)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
   float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y); }
   void main(){ float y=vUv.y*vS.y, x=vUv.x*vS.x+vS.z*37., t=uT*2.6, w=fwidth(vUv.x*vS.x);
@@ -58,11 +58,11 @@ const CURTAIN = `uniform float uT; varying vec2 vUv; varying vec3 vS; varying fl
     float s=a*.40+b*.34+c*.30+d*.18, foot=smoothstep(.35,1.,vK), body=smoothstep(.44,.84,s+foot*.28);
     vec3 col=mix(vec3(.42,.62,.88),vec3(1.10,1.12,1.14),body); col+=vec3(.16)*smoothstep(.72,.95,c)*smoothstep(.5,.9,b);
     float e=smoothstep(0.,.10,vUv.x+(b-.5)*.10)*smoothstep(1.,.90,vUv.x+(a-.5)*.10);
-    float al=e*mix(.30,.97,body)*smoothstep(0.,.02,vUv.y)*mix(1.,smoothstep(1.,.965,vUv.y),.8)*smoothstep(1.,.12,-vK+(b-.5)*.5*step(vK,0.)); gl_FragColor=vec4(col,al); }`;
+    float al=e*mix(.30,.97,body)*smoothstep(0.,.02,vUv.y)*mix(1.,smoothstep(1.,.965,vUv.y),.8)*smoothstep(1.,.12,-vK+(b-.5)*.5*step(vK,0.)); gl_FragColor=vec4(col*uTint,al); }`;
 // Ledges are never straight: how far each point of one sticks out and how high it lies, from -1 to 1. The rocks under the water use the same numbers
 export const ragged = (u, j, seed) => { const f = (q) => 0.46 * Math.sin(u * 5.9 + seed * 2.1 + q * 1.9) + 0.3 * Math.sin(u * 13.3 + seed * 1.3 + q * 4.1) + 0.24 * Math.sin(u * 2.1 + q * 2.7 + seed), i = Math.floor(j), t = j - i; return (f(i) * (1 - t) + f(i + 1) * t) * Math.min(1, 0.35 + j * 0.65); };
-export function makeFalls(T, FALLS, ISLES = [], curtain = false) {
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tN: { value: T.waterN }, uT: { value: 0 } },
+export function makeFalls(T, FALLS, ISLES = [], curtain = false, tint = [1, 1, 1]) { // tint: the colour of the light on a curtain
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tN: { value: T.waterN }, uT: { value: 0 }, uTint: { value: new THREE.Vector3(...tint) } },
     vertexShader: `attribute vec3 aS; attribute float aK; varying vec2 vUv; varying vec3 vS; varying float vZ,vK; void main(){ vUv=uv; vS=aS; vK=aK; vec4 p=viewMatrix*modelMatrix*vec4(position,1.); vZ=-p.z; gl_Position=projectionMatrix*p; }`,
     fragmentShader: curtain ? CURTAIN : `uniform sampler2D tN; uniform float uT; varying vec2 vUv; varying vec3 vS; varying float vZ,vK;
       void main(){ float y=vUv.y*vS.y, x=vS.x; float sp=uT*(.42+vS.z*.1);

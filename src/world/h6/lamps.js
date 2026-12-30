@@ -1,6 +1,6 @@
 // Lamp posts: a pillar of clear glass with a golden foot and head, and on top a kinnari, half woman and half bird, who holds out a
 // lantern of diamond on a chain. They stand along every way of this heaven and at both ends of its bridges.
-import { box, loft, lathe, tube, leaf, circlePoly } from '../../core/geo.js';
+import { box, loft, lathe, tube, leaf, ball, circlePoly } from '../../core/geo.js';
 import { post } from '../../core/map.js';
 import { sculpt, put, TORSO, HEAD, E, C, chada, chain } from '../figures.js';
 import { GLASS } from './skins.js';
@@ -8,27 +8,30 @@ import { G, S2, TAU, lozenge } from './parts.js';
 import { LEVEL, TOP, ROAD, CH, OUT, K, PAL, GREAT, SMALL, LINKS, HALLS, HF, pathZ, edge, land, nearFlight, nearHall, inPond, WALK, GZ, GW, GMID, GSTAIR, PLAT, SIDEX, SIDEZ } from './layout.js';
 
 // About 1.9 high, looks along +z and holds the lantern in front of her. All in gold, like a jewel
-function kinnari(c) {
-  put(c, sculpt('kinnari', [
+function kinnari(c, dress) { // dress: other materials for her body and every second feather
+  const as = (fn) => (dress ? c.wear(dress, fn) : fn()); as(() => put(c, sculpt(dress ? 'kinnariWide' : 'kinnari', [
     ['goldPlain', [...TORSO(1.1), ...HEAD(1.54, 0.02), C([0, 1.0, 0], [0, 0.7, -0.12], 0.125, 0.17), E([0, 0.68, -0.16], [0.18, 0.17, 0.24]), ...S2.flatMap((s) => [C([s * 0.09, 0.66, -0.08], [s * 0.12, 0.4, 0.06], 0.1, 0.05), C([s * 0.12, 0.4, 0.06], [s * 0.11, 0.06, -0.02], 0.042, 0.032), C([s * 0.11, 0.04, -0.06], [s * 0.12, 0.03, 0.12], 0.034, 0.022)]),
-      C([-0.17, 1.295, 0], [-0.29, 1.08, 0.08], 0.05, 0.043), C([-0.29, 1.08, 0.08], [-0.12, 1.13, 0.2], 0.043, 0.036), C([0.17, 1.295, 0], [0.27, 1.2, 0.2], 0.05, 0.043), C([0.27, 1.2, 0.2], [0.18, 1.4, 0.46], 0.043, 0.036), E([0.18, 1.42, 0.48], [0.036, 0.04, 0.05])], 0.045, 0.064],
+      C([-0.17, 1.295, 0], [-0.29, 1.08, 0.08], 0.05, 0.043), C([-0.29, 1.08, 0.08], [-0.12, 1.13, 0.2], 0.043, 0.036), ...(dress ? [C([0.17, 1.295, 0], [0.36, 1.2, 0.08], 0.05, 0.043), C([0.36, 1.2, 0.08], [0.55, 1.4, 0.2], 0.043, 0.034), E([0.57, 1.43, 0.21], [0.045, 0.045, 0.045])] : [C([0.17, 1.295, 0], [0.27, 1.2, 0.2], 0.05, 0.043), C([0.27, 1.2, 0.2], [0.18, 1.4, 0.46], 0.043, 0.036), E([0.18, 1.42, 0.48], [0.036, 0.04, 0.05])])], 0.045, 0.064],
     ['goldCarved', [E([0, 1.315, 0.028], [0.14, 0.026, 0.096]), E([0, 0.945, 0], [0.15, 0.03, 0.12]), ...chain([[0.13, 1.33, 0.02], [0.03, 1.22, 0.12], [-0.11, 1.0, 0.09]], [0.026, 0.028, 0.03])], 0.015, 0.056],
-  ]));
+  ])));
   chada(c, 1.6, 0.01);
-  for (const s of S2) for (let r = 0; r < 2; r++) for (let k = 0; k < 6 - r; k++) { const t = k / 5, L = (0.95 - r * 0.3) * (1 - 0.4 * t); c.add(r ? 'goldCarved' : G, leaf(0.17, L, 0.03, -0.1), s * (0.12 + (1 - t) * 0.08), 1.2 - t * 0.14, -0.08 + r * 0.04, 0, [s, 1, 1], -0.2, -s * (0.25 + t * 1.35)); }
-  for (let k = -3; k <= 3; k++) c.add(k % 2 ? 'goldCarved' : G, leaf(0.2, 1.15 - Math.abs(k) * 0.1, 0.05, 0.34), k * 0.03, 0.66, -0.34, 0, 1, -0.75, k * 0.2); // the tail stands up like a flame
+  if (dress) { const O = circlePoly(1, 14), ring = (r, y, h, z = 0, d = 0.74, x = 0) => c.at(x, y, z, 0, [r, 1, r * d], () => c.add(G, loft(O, [[0.9, 0], [1, h * 0.25], [1, h * 0.75], [0.9, h]]))); // a body of glass needs gold to be seen: girdle, collar, sash, bangles
+    ring(0.17, 0.9, 0.075); ring(0.2, 0.8, 0.04, -0.05, 0.9); ring(0.075, 1.42, 0.05, 0.015, 1); ring(0.13, 1.33, 0.035, 0.02); for (let k = -2; k <= 2; k++) c.add('goldCarved', leaf(0.11 - Math.abs(k) * 0.012, 0.42 - Math.abs(k) * 0.07, 0.03, 0.05), k * 0.062, 0.92, 0.125 - Math.abs(k) * 0.018, 0, 1, Math.PI - 0.1, 0); c.add(G, leaf(0.09, 0.17, 0.03), 0, 1.34, 0.11, 0, 1, Math.PI - 0.12); c.add('gemIceBlue', ball(0.028, 8), 0, 0.94, 0.14);
+    for (const s of S2) { ring(0.05, 0.12, 0.05, -0.01, 1, s * 0.112); ring(0.06, 0.34, 0.05, 0.05, 1, s * 0.12); c.add(G, leaf(0.09, 0.2, 0.03, 0.1), s * 0.17, 1.33, 0, s * 0.6, 1, 0, -s * 0.7); if (s < 0) c.add(G, ball(0.062, 8), -0.25, 1.17, 0.05, 0, [1, 0.5, 1]); else c.add(G, ball(0.056, 8), 0.5, 1.345, 0.165, 0, [0.7, 1, 1]); } }
+  for (const s of S2) for (let r = 0; r < 2; r++) for (let k = 0; k < 6 - r; k++) { const t = k / 5, L = (0.95 - r * 0.3) * (1 - 0.4 * t); as(() => c.add(r ? 'goldCarved' : G, leaf(0.17, L, 0.03, -0.1), s * (0.12 + (1 - t) * 0.08), 1.2 - t * 0.14, -0.08 + r * 0.04, 0, [s, 1, 1], -0.2, -s * (0.25 + t * 1.35))); }
+  for (let k = -3; k <= 3; k++) as(() => c.add(k % 2 ? 'goldCarved' : G, leaf(0.2, 1.15 - Math.abs(k) * 0.1, 0.05, 0.34), k * 0.03, 0.66, -0.34, 0, 1, -0.75, k * 0.2)); // the tail stands up like a flame
 }
 // The lantern: a golden cap, a large cut diamond with a light inside, a drop below
 function diamondLantern(c, drop) {
   c.add(G, box(0.022, drop, 0.022), 0, -drop, 0); c.at(0, -drop, 0, 0, 1, () => { c.add(G, lathe([[0.004, 0.2], [0.06, 0.08], [0.22, -0.02], [0.25, -0.07], [0.14, -0.1]], 8)); c.add('lampRoyal', lathe([[0.1, -0.12], [0.15, -0.3], [0.09, -0.52], [0.01, -0.62]], 6)); c.add('lampGlass', lathe([[0.16, -0.09], [0.29, -0.3], [0.2, -0.56], [0.01, -0.84]], 6)); for (let k = 0; k < 6; k++) c.at(0, 0, 0, (k / 6) * TAU, 1, () => c.add(G, tube([[0, -0.08, 0.2], [0, -0.3, 0.3], [0, -0.56, 0.2], [0, -0.84, 0.02]], 0.014, 3))); c.add(G, lathe([[0.03, -0.8], [0.07, -0.9], [0.02, -1.0], [0.04, -1.08], [0.003, -1.26]], 6)); });
 }
 // h: height of the pillar without the figure
-export function lampPost(c, x, y, z, ry = 0, q = 1, solid = true) {
-  const z0 = c.zone; c.zone = 'lamp6'; c.at(x, y, z, ry, q, () => { const O = circlePoly(1, 8), h = 4.6;
+export function lampPost(c, x, y, z, ry = 0, q = 1, solid = true, { zone = 'lamp6', glass = GLASS, dress = null, lantern = dress ? 0.92 : 1, lit = null } = {}) {
+  const z0 = c.zone; c.zone = zone; c.at(x, y, z, ry, q, () => { const O = circlePoly(1, 8), h = 4.6;
     c.add('stoneRoyal', loft(O, [[0.62, -0.3], [0.62, 0.16], [0.54, 0.24]], { top: true })); c.add('goldCarved', loft(O, [[0.5, 0.22], [0.52, 0.4], [0.34, 0.56], [0.4, 0.68], [0.22, 0.86]])); for (let k = 0; k < 4; k++) c.at(0, 0.6, 0, (k / 4) * TAU, 1, () => { c.add(G, leaf(0.32, 0.72, 0.07, 0.1), 0, 0, 0.24); lozenge(c, 'gemIceBlue', 0, -0.2, 0.47, 0.1, 0.13); });
-    c.wear(GLASS, () => c.add('columnRoyal', loft(O, [[0.2, 0.84], [0.15, h - 0.7]]))); c.add(G, loft(O, [[0.19, h * 0.5 - 0.1], [0.24, h * 0.5], [0.19, h * 0.5 + 0.1]]));
+    c.wear(glass, () => c.add('columnRoyal', loft(O, [[0.2, 0.84], [0.15, h - 0.7]]))); c.add(G, loft(O, [[0.19, h * 0.5 - 0.1], [0.24, h * 0.5], [0.19, h * 0.5 + 0.1]]));
     c.add('goldCarved', loft(O, [[0.16, h - 0.74], [0.24, h - 0.66], [0.17, h - 0.56], [0.22, h - 0.3], [0.42, h - 0.08], [0.46, h]], { top: true })); for (let k = 0; k < 8; k++) c.at(0, h - 0.6, 0, (k / 8) * TAU, 1, () => c.add(G, leaf(0.17, 0.56, 0.05, 0.16), 0, 0, 0.17)); for (const s of S2) c.add(G, tube([[s * 0.16, h - 0.9, 0], [s * 0.5, h - 1.02, 0], [s * 0.62, h - 0.72, 0], [s * 0.44, h - 0.56, 0], [s * 0.38, h - 0.72, 0]], [0.05, 0.055, 0.045, 0.034, 0.014], 5));
-    c.at(0, h, -0.06, 0, 1.12, () => kinnari(c)); c.at(0.2, h + 1.6, 0.48, 0, 1, () => diamondLantern(c, 0.34)); });
+    const K = dress ? 1.36 : 1; c.at(0, h, -0.06, 0, 1.12 * K, () => kinnari(c, dress)); c.at(...(dress ? [0.87, h + 2.18, 0.26] : [0.2, h + 1.6, 0.48]), 0, lantern, () => { diamondLantern(c, 0.34); lit?.(); }); }); // with a dress she holds it out to the side, so that her face is free
   if (solid) post(x, z, 0.62 * q, y - 1, y + 6); c.zone = z0;
 }
 const HR = HF.W + HF.m;

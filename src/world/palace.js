@@ -1,7 +1,7 @@
 // The grand palace: exterior massing, the open great hall, its gallery, and the shrine behind it.
 import * as THREE from 'three';
 import { box, loft, lathe, tube, sheet, sweepBar, leaf, flatPoly, cutWall, rectPoly, circlePoly, ball } from '../core/geo.js';
-import { gable, crown, spire, column, windowBay, plinth, rail, railPost, lampFinial, stairs, sala, gemStone, RED } from './thai.js';
+import { gable, crown, spire, column, windowBay, plinth, rail, railPost, lampFinial, stairs, sala, gemStone, gilded, RED } from './thai.js';
 import { Y, GAL, SHR, wall, post } from './layout.js';
 import { rng, lerp } from '../core/util.js';
 import { buildExterior } from './facade.js';
@@ -89,7 +89,8 @@ function chandelier(c, x, y, z, L, s = 1) {
   for (const [r, h, n] of [[1.3, -0.35, 12], [0.8, 0.25, 8]]) { c.add('goldPlain', lathe([[r * s, (h - 0.05) * s], [(r + 0.06) * s, h * s], [r * s, (h + 0.05) * s], [(r - 0.06) * s, h * s], [r * s, (h - 0.05) * s]], 24), x, y - L, z);
     for (let k = 0; k < n; k++) { const a = (k / n) * 6.283, X = x + Math.sin(a) * r * s, Z = z + Math.cos(a) * r * s, Y0 = y - L + h * s; c.add('goldPlain', tube([[x, Y0 - 0.1 * s, z], [lerp(x, X, 0.6), Y0 - 0.32 * s, lerp(z, Z, 0.6)], [X, Y0, Z]], 0.025 * s, 4)); c.add('lamp', lathe([[0.05, 0], [0.09, 0.12], [0.05, 0.24], [0.005, 0.36]].map(([p, q]) => [p * s, q * s]), 6), X, Y0 + 0.05 * s, Z); c.add('crystal', lathe([[0.005, -0.4], [0.06, -0.28], [0.02, -0.06]].map(([p, q]) => [p * s, q * s]), 5), X, Y0, Z); } }
 }
-function greatColumn(c, x, z, h, face, solid = post) { // colossal round marble column with jewelled bands and a winged guardian
+const greatColumn = (c, ...o) => gilded(c, () => greatColumnOf(c, ...o));
+function greatColumnOf(c, x, z, h, face, solid = post) { // colossal round marble column with jewelled bands and a winged guardian
   c.at(x, P, z, 0, 1, () => {
     const r = 1.35, cs = Array.from({ length: 1 }, () => 0);
     c.add('column', lathe([[r * 1.55, 0], [r * 1.55, 0.35], [r * 1.42, 0.45], [r * 1.42, 0.9], [r * 1.25, 1.1], [r * 1.12, 1.3]], 28)); c.add('column', lathe([[r, 1.3], [r * 0.98, h * 0.5], [r * 0.9, h - 2.4]], 32, false));

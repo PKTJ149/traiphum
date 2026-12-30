@@ -30,12 +30,13 @@ export function makeSkins(M, T, { gild, polish }) {
     gild(['panel' + k]);
   }
   M.tileGold = like(M.tile, { map: rep(T.scales([188, 128, 44], [238, 182, 86], [255, 226, 150], 0.6), 0.34), roughness: 0.3, metalness: 0.75 });
+  M.tileSnow = like(M.tile, { map: rep(T.scales([232, 230, 226], [255, 255, 252], [240, 206, 130], 0.4), 0.34), color: 0xffffff, roughness: 0.34, metalness: 0, envMapIntensity: 0.7, emissive: 0xc8c0b4, emissiveIntensity: 0.42 }); // the white roofs of the devas
   M.nagaWhite = like(M.naga, { map: rep(T.scales([150, 164, 190], [240, 244, 252], [255, 226, 160], 0.9), 0.36), emissive: 0x3a4458, emissiveIntensity: 0.35 });
   M.columnGreen = like(M.column, { color: 0x1d6a4c, roughness: 0.12, envMapIntensity: 1 });
   M.skinGreen = S({ color: 0x3f9a5c, roughness: 0.42, emissive: 0x08301a, emissiveIntensity: 0.4 }); M.skinBrown = S({ color: 0x9a5a34, roughness: 0.45, emissive: 0x30140a, emissiveIntensity: 0.4 });
   M.water = S({ color: 0x2c9fb4, roughness: 0.04, metalness: 0.3, normalMap: M.pool.normalMap, normalScale: new THREE.Vector2(0.25, 0.25), emissive: 0x0b5d70, emissiveIntensity: 0.5 });
   M.stream = S({ color: 0xe8f8ff, roughness: 0.15, transparent: true, opacity: 0.72, emissive: 0x8fc4d8, emissiveIntensity: 0.4 }); M.stream.userData.noCast = true;
-  doorLight(M, 2); // the gate up to Tavatimsa
+  doorLight(M, 2, 'plaza'); // the doors to Tavatimsa and to the human world
   M.ring = S({ color: 0xffe9b8, emissive: 0xffd488, emissiveIntensity: 3.4 }); M.ring.userData.noCast = true;
   for (const [k, cols, seed] of [['bloomRed', [[214, 30, 22], [238, 62, 34], [176, 14, 18], [246, 96, 56]], 31], ['bloomViolet', [[132, 98, 226], [156, 124, 240], [104, 78, 200], [188, 160, 250]], 37], ['bloomWhite', [[250, 246, 244], [255, 252, 246], [240, 222, 236], [250, 206, 226]], 41]]) { // flower colours of the cities
     const map = T.blossom(cols, seed, 120, 17); M[k] = like(M.pink, { map, emissiveMap: map }); M[k].onBeforeCompile = M.pink.onBeforeCompile; }
@@ -45,7 +46,7 @@ export function makeSkins(M, T, { gild, polish }) {
     s.fragmentShader = 'varying vec3 vW3,vN3; vec3 w3(){ vec3 w=pow(abs(vN3),vec3(4.)); return w/(w.x+w.y+w.z); }\n' + s.fragmentShader.replace('#include <map_fragment>', `vec3 k3=w3(), q3=vW3*${k.toFixed(3)}; diffuseColor*=texture2D(map,q3.zy)*k3.x+texture2D(map,q3.xz)*k3.y+texture2D(map,q3.xy)*k3.z;`)
       .replace('#include <normal_fragment_maps>', 'vec3 nx3=texture2D(normalMap,q3.zy).xyz*2.-1., ny3=texture2D(normalMap,q3.xz).xyz*2.-1., nz3=texture2D(normalMap,q3.xy).xyz*2.-1.; vec3 b3=(vec3(0.,nx3.y,nx3.x)*k3.x+vec3(ny3.x,0.,ny3.y)*k3.y+vec3(nz3.x,nz3.y,0.)*k3.z)*normalScale.x; normal=normalize(normal+(viewMatrix*vec4(b3,0.)).xyz);'); }; m.customProgramCacheKey = () => 'three' + k; return m; };
   M.rockWild = threeSided(like(M.rock, {}), 0.115);
-  M.rockGold = threeSided(like(M.rock, { color: 0xfff0c4, metalness: 0.12, roughness: 0.5, envMapIntensity: 1.2, emissive: 0x8a5c1c, emissiveIntensity: 0.42 }), 0.085);
+  M.rockGold = threeSided(like(M.rock, { color: 0xffe08a, metalness: 0.5, roughness: 0.4, envMapIntensity: 1.7, emissive: 0xa86a10, emissiveIntensity: 0.36 }), 0.085);
   M.pond = like(M.water, { color: 0x1f6f78 });
   M.statue = S({ color: 0xf3ece2, roughness: 0.5, emissive: 0x4a4038, emissiveIntensity: 0.25, side: THREE.DoubleSide }); M.statueDark = S({ color: 0xc4b49c, roughness: 0.55, emissive: 0x3a2c1c, emissiveIntensity: 0.25 }); { const n = T.ornN.clone(); n.needsUpdate = true; n.repeat.set(3.2, 3.2); M.statueGold = S({ color: 0xffc862, metalness: 0.9, roughness: 0.32, normalMap: n, normalScale: new THREE.Vector2(0.9, 0.9), emissive: 0x7a4408, emissiveIntensity: 0.3 }); }
   M.armour = M.goldPlain;

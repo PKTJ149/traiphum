@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <link rel="icon" href="data:," />
 <title>Traiphum – The Three Worlds</title>
-<meta name="description" content="Traiphum, the three worlds of Thai Buddhist cosmology. Walk through the six heavens in 3D." />
+<meta name="description" content="Traiphum, the three worlds of Thai Buddhist cosmology. Walk through the six heavens and the human world in 3D." />
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="First-person view of a celestial palace"></canvas>
@@ -17,6 +17,7 @@
   <button id="prompt" hidden><kbd>E</kbd><span></span></button>
   <p id="hint"></p>
   <button id="places" aria-label="Menu and places found"><span id="pips"></span><b id="count"></b><span id="menu">Menu</span></button>
+  <button id="time" type="button" aria-pressed="false" aria-label="Let the time of day move: day, evening, night and day again"><svg viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="rgb(253 244 227 / .1)" stroke="currentColor" stroke-opacity=".45"/><path d="M-15 0H15" stroke="currentColor" stroke-opacity=".45"/><g><g transform="translate(0 -8.500)"><circle r="3.600" fill="#ffc954"/><path d="M0-6.300V-4.900M4.450-4.450L3.500-3.500M6.300 0H4.900M4.450 4.450L3.500 3.500M0 6.300V4.900M-4.450 4.450L-3.500 3.500M-6.300 0H-4.900M-4.450-4.450L-3.500-3.500" stroke="#ffc954" stroke-width="1.300" stroke-linecap="round"/></g><path d="M3 11.200A4.300 4.300 0 1 1 .2 4.700 3.500 3.500 0 0 0 3 11.200Z" fill="#dfe6ff"/></g></svg><span>Day / Night</span><kbd>T</kbd></button>
   <button id="map" type="button" aria-label="Open the map of the whole place" aria-expanded="false"><div><img alt=""></div><svg viewBox="-40 -40 80 80" aria-hidden="true"><defs><radialGradient id="sight" cx="0" cy="0" r="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f28a1e" stop-opacity=".85"/><stop offset="1" stop-color="#f28a1e" stop-opacity="0"/></radialGradient></defs><path d="M0 0L-19 -31A36 36 0 0 1 19 -31Z" fill="url(#sight)"/><path d="M0 -9.5L7 7.5L0 3.800L-7 7.500Z" fill="#c2410c" stroke="#fff8ea" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <button id="help" type="button" aria-controls="keys" aria-expanded="false"><kbd>H</kbd><span>Controls</span></button>
   <section id="keys" class="off">
@@ -29,9 +30,11 @@
       <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
       <dt><kbd>Scroll</kbd></dt><dd>Wider or closer view</dd>
       <dt><kbd>N</kbd></dt><dd>Large map</dd>
+      <dt><kbd>T</kbd></dt><dd>Day and night</dd>
       <dt><kbd>H</kbd></dt><dd>Hide this panel</dd>
       <dt><kbd>Esc</kbd><kbd>Q</kbd></dt><dd>Menu and exit</dd>
     </dl>
+    <p class="credit">Angel statue: <a href="https://sketchfab.com/3d-models/free-angels-statues-retopoed-kinda-4797a1710dd84e1cbe7a25585e4d3f20" target="_blank" rel="noopener">JJORIS</a>, from a scan by <a href="https://sketchfab.com/3d-models/laurel-grove-cemetery-angel-efd28ee79228419c808c2311558f877e" target="_blank" rel="noopener">jamiezerillo</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Lion: Thomas Flynn, noe-3d.at, CC0.</p>
   </section>
   <div id="stick"><i></i></div>
 </div>
@@ -39,7 +42,7 @@
 <section id="words" hidden><i></i><h2 data-l></h2><h3 data-l lang="th"></h3><p data-l></p><p data-l lang="th"></p></section>
 
 <article id="card" hidden>
-  <h2></h2><p></p>
+  <h2></h2><h3 id="cardThai" lang="th" hidden></h3><p></p><p id="cardSoon" hidden><b>Coming soon</b> <span lang="th">เร็ว ๆ นี้</span></p>
   <button id="cardClose">Keep walking <kbd>E</kbd></button>
 </article>
 
@@ -91,6 +94,7 @@
   <h3>Places</h3>
   <ol id="list"></ol>
   <div class="row"><button id="resume">Resume</button><button id="restart" class="quiet">Back to the lake</button><button id="look" class="quiet" hidden>See the whole city</button><button id="overview" class="quiet">Back to overview</button></div>
+  <p class="credit">Angel statue: <a href="https://sketchfab.com/3d-models/free-angels-statues-retopoed-kinda-4797a1710dd84e1cbe7a25585e4d3f20" target="_blank" rel="noopener">JJORIS</a>, from a scan by <a href="https://sketchfab.com/3d-models/laurel-grove-cemetery-angel-efd28ee79228419c808c2311558f877e" target="_blank" rel="noopener">jamiezerillo</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Lion: Thomas Flynn, noe-3d.at, CC0.</p>
 </dialog>
 <script type="module" src="/src/main.js"></script>
 </body>

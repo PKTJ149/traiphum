@@ -15,6 +15,8 @@ function joined(g, cell) {
   const O = new Uint32Array(I.length); let m = 0; for (let i = 0; i < I.length; i += 3) { const a = R[I[i]], c = R[I[i + 1]], d = R[I[i + 2]]; if (a !== c && c !== d && a !== d) { O[m++] = a; O[m++] = c; O[m++] = d; } }
   return O.slice(0, m);
 }
+// The small cities of the overview, once more simplified, for whoever walks far away from them
+export function lightModel(group, cell) { const L = []; group.traverse((m) => { const g = m.isMesh && m.geometry; if (!g?.index || !g.attributes.normal || g.index.count < 1500) return; if (!g.boundingBox) g.computeBoundingBox(); const I = joined(g, cell); if (!I.length || I.length > g.index.count * 0.8) return; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(I, 1)); h.boundingBox = g.boundingBox; h.boundingSphere = g.boundingSphere; m.userData.lod = [g, h]; /* so that both are given back with the world */ L.push([m, g, h]); }); TAB.clear(); let low = false; return (on) => { if (on === low) return; low = on; for (const [m, g, h] of L) m.geometry = on ? h : g; }; }
 export const NEAR = 62, FAR = 135;
 // coarse: names of zones that are only seen from far away and may be simplified more
 // rough: [names, [cell near, cell far]] for large natural shapes such as rock, which lose nothing when simplified more
@@ -71,4 +73,4 @@ export function addDistricts(meshes, parent, districtOf, vast = null) {
   }
   TAB.clear(); return { list: [...D.values()], meshes: out };
 }
-export function pickDistricts(list, p, k = 1) { for (const d of list) { const l = d.box.distanceToPoint(p), far = l > 82 * k; if (d.vast) { const v = l > d.vast * k; if (d.isVast !== v) { d.isVast = v; for (const m of d.far) if (m.userData.vast) m.geometry = m.userData.vast[v ? 1 : 0]; } } if (d.isFar === far) continue; d.isFar = far; for (const m of d.near) m.visible = !far; for (const m of d.far) m.visible = far; } }
+export function pickDistricts(list, p, k = 1, vast = true) { for (const d of list) { const l = d.box.distanceToPoint(p), far = l > 82 * k; if (d.vast) { const v = vast && l > d.vast * k; if (d.isVast !== v) { d.isVast = v; for (const m of d.far) if (m.userData.vast) m.geometry = m.userData.vast[v ? 1 : 0]; } } if (d.isFar === far) continue; d.isFar = far; for (const m of d.near) m.visible = !far; for (const m of d.far) m.visible = far; } }

@@ -26,7 +26,7 @@ const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 // Marks at the edge of the opening screen, one per heaven, highest on top.
 // Choosing an open heaven calls pick(n), which builds it at once; `live` is the one you can see behind the words.
 export function heavenPicker($, first, pick) {
-  let chosen = first, live = 0, working = true;
+  let chosen = first, live = 0, working = true, realm = null; // realm: the words of a world that is not a heaven
   const nav = $('heavens'), rows = HEAVENS.map((h) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = h.open ? 'open' : ''; b.setAttribute('aria-label', `${ORD[h.n]} heaven, ${h.name}${h.open ? '' : ', not open yet'}`);
     b.innerHTML = `<b>${h.n}</b><span>${h.name}</span><i></i>`; b.onclick = () => { if (working) return; chosen = h.n; show(); if (h.open && h.n !== live) pick(h.n); }; return b;
@@ -35,11 +35,13 @@ export function heavenPicker($, first, pick) {
   function show() {
     const h = HEAVENS[chosen - 1]; rows.forEach((b, i) => (i === chosen - 1 ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
     $('heaven').textContent = h.name + ' Heaven'; document.title = `Traiphum · ${h.name} Heaven`; $('heaven').classList.toggle('long', h.name.length > 16); $('thai').textContent = `ชั้นที่ ${h.n} สวรรค์ชั้น${h.thai}`;
-    const pic = !h.open && PICTURES[h.n]; if (pic) $('picture').style.backgroundImage = `url("${pic}")`; $('picture').classList.toggle('on', !!pic); $('title').classList.toggle('pictured', !!pic);
+    $('title').classList.toggle('realm', !!realm);
+    if (realm) { $('heaven').textContent = realm.name; $('thai').textContent = realm.thai; $('heaven').classList.toggle('long', realm.name.length > 16); document.title = 'Traiphum · ' + realm.name; }
+    const pic = !realm && !h.open && PICTURES[h.n]; if (pic) $('picture').style.backgroundImage = `url("${pic}")`; $('picture').classList.toggle('on', !!pic); $('title').classList.toggle('pictured', !!pic);
     $('enter').classList.toggle('closed', !h.open); if (working) return;
-    $('enter').disabled = !h.open; $('enter').textContent = h.open ? 'Enter the heaven' : 'Not open yet';
+    $('enter').disabled = !realm && !h.open; $('enter').textContent = realm ? realm.enter : h.open ? 'Enter the heaven' : 'Not open yet';
   }
-  show(); return { get chosen() { return chosen; }, busy: (on) => { working = on; $('enter').disabled = true; }, ready: (n) => { live = n; working = false; show(); },
-    toward(n, g) { if (HEAVENS[n - 1]) chosen = n; show(); if (g) { $('heaven').textContent = g.name; $('heaven').classList.toggle('long', g.name.length > 16); $('thai').textContent = g.thai; } }, // the words on the loading screen while travelling
+  show(); return { get chosen() { return realm ? realm.world : chosen; }, busy: (on) => { working = on; $('enter').disabled = true; }, ready: (n) => { live = n; working = false; show(); },
+    toward(n, g) { if (HEAVENS[n - 1]) chosen = n; realm = g?.enter ? g : null; show(); if (g && !realm) { $('heaven').textContent = g.name; $('heaven').classList.toggle('long', g.name.length > 16); $('thai').textContent = g.thai; } }, // the words on the loading screen while travelling
   };
 }

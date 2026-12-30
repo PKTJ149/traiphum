@@ -1,9 +1,9 @@
 // The words that greet you when you land: name and description in English and Thai, standing on the view itself. The city deepens behind them in its own colour.
 import { HEAVENS } from './heavens.js';
-const TINT = { 1: '#15306f', 2: '#1d3a78', 3: '#3d2b74', 4: '#3b2c72', 5: '#1c3c8c', 6: '#3a2378', south: '#3a1740', west: '#1d4272' };
+const TINT = { 1: '#15306f', 2: '#1d3a78', 3: '#3d2b74', 4: '#3b2c72', 5: '#1c3c8c', 6: '#3a2378', south: '#3a1740', west: '#1d4272', plaza: '#1c4370' };
 const ease = (a) => { a = Math.max(0, Math.min(1, a)); return a * a * (3 - 2 * a); };
 
-export function arrivalWords($, { city }) { // city(world): the goal of heaven 1 that carries the words of a city
+export function arrivalWords($, { city }) { // city(world): the words of a world that is not a heaven
   const el = $('words'), soft = el.querySelector('i'), lines = [...el.querySelectorAll('[data-l]')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t = 0, T = 0, on = false, dim = 1;
   const stop = () => { on = false; el.hidden = true; document.body.classList.remove('greeted'); };
   // Thai has no spaces between words, so each phrase stays whole when the line breaks

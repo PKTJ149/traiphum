@@ -1,6 +1,6 @@
 // Around the lake: garden islands with pavilions, the terraced hill town with its waterfalls, the two kings in the clouds and Mount Meru.
 import { box, loft, lathe, tube, sheet, cutWall, circlePoly } from '../../core/geo.js';
-import { stairs } from '../thai.js';
+import { stairs, gilded, GILT } from '../thai.js';
 import { cliff, bush, island } from '../grounds.js';
 import { lerp, rng, fbm } from '../../core/util.js';
 import { post, wall } from '../../core/map.js';
@@ -48,7 +48,7 @@ export function terraces(c, R) {
 export function lodge(c, w, d, h, sp = 0) {
   const T = (q, k) => [[-w * q, 0], [w * q, 0], [w * q * 0.42, k * 0.42], [0, k], [-w * q * 0.42, k * 0.42]]; c.add('marble', box(w + 1.6, 1.2, d + 1.6)); c.add('glow', box(w * 0.76, h, d * 0.76), 0, 1.2, 0); for (const x of [-1, -0.34, 0.34, 1]) for (const z of [-1, 1]) c.add('column', box(w * 0.07, h, w * 0.07), x * w * 0.46, 1.2, z * d * 0.46); for (const s of [-1, 1]) c.add('column', box(w * 0.07, h, w * 0.07), s * w * 0.46, 1.2, 0); c.add('goldPlain', box(w * 1.06, 0.5, d * 1.06), 0, 1.2 + h, 0);
   for (const [q, k, y, e] of [[0.64, w * 0.5, 1.6 + h, 1.24], [0.44, w * 0.46, 1.6 + h + w * 0.24, 0.86]]) { c.add('tile', cutWall(T(q, k), [], d * e), 0, y, 0); for (const f of [-1, 1]) { c.add('panelIvory', cutWall(T(q * 0.96, k * 0.96), [], 0.12), 0, y, (f * d * e) / 2); c.add('goldPlain', tube([[-w * q * 1.06, 0.1, 0], [-w * q * 0.42, k * 0.44, 0], [0, k * 1.04, 0], [w * q * 0.42, k * 0.44, 0], [w * q * 1.06, 0.1, 0]].map(([a, b, z]) => [a, b + y, z + (f * d * e) / 2]), w * 0.028, 4)); c.add('goldPlain', leaf(w * 0.1, w * 0.3, w * 0.04), 0, y + k, (f * d * e) / 2, Math.PI / 2); } }
-  if (sp) { const y = 1.6 + h + w * 0.62; c.add('gold', box(w * 0.26, w * 0.2, w * 0.26), 0, y, 0); c.add('goldPlain', lathe([[w * 0.2, 0], [w * 0.13, w * 0.12], [w * 0.15, w * 0.15], [w * 0.09, w * 0.32], [w * 0.1, w * 0.35], [w * 0.05, w * 0.6], [w * 0.055, w * 0.63], [w * 0.004, w * 1.5]].map(([a, b]) => [a, b * sp]), 8), 0, y + w * 0.2, 0); }
+  if (sp) gilded(c, () => { const y = 1.6 + h + w * 0.62; c.add('gold', box(w * 0.26, w * 0.2, w * 0.26), 0, y, 0); c.add('goldPlain', lathe([[w * 0.2, 0], [w * 0.13, w * 0.12], [w * 0.15, w * 0.15], [w * 0.09, w * 0.32], [w * 0.1, w * 0.35], [w * 0.05, w * 0.6], [w * 0.055, w * 0.63], [w * 0.004, w * 1.5]].map(([a, b]) => [a, b * sp]), 8), 0, y + w * 0.2, 0); });
 }
 // The hill town: green shelves of rock, houses along the edge, low blossom between them, higher rows behind
 export function shelves(c, R) {
@@ -76,5 +76,5 @@ function goldMeru(c, { x, y, z }) {
   });
 }
 export function horizon(c, R) {
-  c.zone = 'far'; FAR.forEach(([x, y, z, r], i) => island(c, x, y, z, r, i + 2, R)); c.zone = 'statue'; for (const [id, x, y, z, s, ry] of KINGS) c.at(x, y, z, ry, 1, () => giantKing(c, id, s, id.length * 13)); goldMeru(c, MERU);
+  c.zone = 'far'; FAR.forEach(([x, y, z, r], i) => island(c, x, y, z, r, i + 2, R)); c.zone = 'statue'; for (const [id, x, y, z, s, ry] of KINGS) c.at(x, y, z, ry, 1, () => giantKing(c, id, s, id.length * 13)); c.wear({ ...GILT, rockGold: 'rockGold' }, () => goldMeru(c, MERU)); // the same golden mountain as in the first heaven
 }

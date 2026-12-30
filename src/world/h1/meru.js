@@ -1,92 +1,90 @@
-// Mount Meru: green rocky foothills, a cluster of golden crags with temples on their tops, waterfalls everywhere, and the shining summit.
-import { Geo, box, loft, lathe, tube, sheet, rectPoly, circlePoly, ball } from '../../core/geo.js';
-import { gable, crown, stairs } from '../thai.js';
-import { bush } from '../grounds.js';
-import { gardenTree } from '../trees.js';
-import { decal, petalGeo, lotusLamp } from '../palace.js';
-import { post, wall } from '../../core/map.js';
+// Golden Mount Meru: one great mountain of gold. A stair winds round it twice to the court on the summit; between the turns stand the mansions of the devas,
+// and the streams run down in between, under the stair and under the road, until they reach the clouds.
+import { Geo, box, loft, lathe, sheet, circlePoly } from '../../core/geo.js';
+import { rail, stairs } from '../thai.js';
+import { decal, lotusLamp } from '../palace.js';
+import { post } from '../../core/map.js';
 import { fbm, rng, lerp, clamp, smooth } from '../../core/util.js';
-import { MERU, ROAD, STAIR, HEART, CRAGS, ROADFALLS, height, ring, turn, TAU } from './terrain.js';
+import { MERU, ROAD, STAIR, HEART, TOP, T0, T1, GHOST, STAIRS, RESTS, LENGTH, MERUFALLS, STREAMS, arcT, wayR, wayW, wayY, ledgeIn, ledgeOut, cliff, height, crossing, ring, turn, TAU } from './terrain.js';
 import { GATES, MAP } from './layout.js';
-import { crenel, fortWall, shaft, pedestal, flower } from './parts.js';
+import { crenel, fortWall } from './parts.js';
 import { SKIN } from './skins.js';
 import { DRESS } from '../west/skins.js';
 import { goldGate } from './monuments.js';
-import { F } from './figures.js';
+import { falls } from '../h6/grounds.js';
+import { rock } from '../grounds.js';
+import { throneHall } from './throne.js';
 import { skyGate } from './skygate.js';
+import { petalGeo } from '../palace.js';
+import { deities, groves } from './mansions.js';
 
-const { x: X, z: Z } = MERU;
+const { x: X, z: Z } = MERU, G = 'goldPlain';
 export function buildMeru(c) {
-  const R = rng(77); c.zone = 'meru'; hills(c); for (const [k, t] of CRAGS.entries()) crag(c, t, k);
-  road(c, R); greens(c, R); c.zone = 'meru'; c.wear(SKIN.gold, () => temples(c, R)); skyGate(c, heart);
+  const R = rng(77); mountain(c); way(c); road(c, R); court(c); throneHall(c); skyGate(c, heart); deities(c); groves(c);
+  c.wear({ rock: 'rockGold', leafTrue: 'leaf', bloomDeep: 'pink', bloomGold: 'bloomWhite', bloomMagnolia: 'bloomWhite' }, () => { falls(c, R, MERUFALLS); boulders(c, R); });
 }
-// ---------- natural rock
-function hills(c) { // one sheet of rock wrapped round the mountain, coloured by how steep it is
-  const na = 460, RR = []; for (let r = 20; r < 82; r += 1.15) RR.push(r); for (let r = 82; r < 98; r += 0.7) RR.push(r); for (let r = 98; r <= 162; r += 1.4) RR.push(r);
-  const nr = RR.length, g = new Geo(), col = na + 1, P = [], L = new Float32Array(col * nr); // heights once, then slopes and texture lengths from the neighbours
-  for (let j = 0; j < nr; j++) for (let i = 0; i < col; i++) { const [x, z] = ring((i % na) / na * TAU, RR[j]); P.push([x, height(x, z), z]); if (j) { const p = P[(j - 1) * col + i], q = P[j * col + i]; L[j * col + i] = L[(j - 1) * col + i] + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); } }
-  for (let j = 0; j < nr; j++) for (let i = 0; i < col; i++) { const p = P[j * col + i], a = P[j * col + ((i + 1) % na)], b = P[j * col + ((i + na - 1) % na)], d = P[Math.min(nr - 1, j + 1) * col + i], e = P[Math.max(0, j - 1) * col + i], u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [d[0] - e[0], d[1] - e[1], d[2] - e[2]], n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = (Math.hypot(...n) || 1) * (n[1] < 0 ? -1 : 1); g.vert(...p, n[0] / l, n[1] / l, n[2] / l, (i / na) * 84, L[j * col + i] / 6); }
-  for (let j = 0; j + 1 < nr; j++) for (let i = 0; i < na; i++) { const a = j * col + i, b = a + col; g.i.push(a, b, b + 1, a, b + 1, a + 1); }
-  g.c = []; for (let k = 0; k < g.p.length; k += 3) { const x = g.p[k], y = g.p[k + 1], z = g.p[k + 2], n = fbm(x / 9 + 40, z / 9 + 40, 1e6, 3, 3), m = clamp(smooth(0.5, 0.78, g.n[k + 1] + (n - 0.5) * 0.5), 0, 1), w = 0.72 + 0.5 * n; g.c.push(lerp(w * 1.0, 0.34, m), lerp(w * 0.98, 0.56 + n * 0.2, m), lerp(w * 1.02, 0.18, m)); }
-  c.add('rockWild', g);
+// ---------- the rock. Each piece is a grid of points; slopes come from the neighbours, colours from the slope: bright gold on the shelves, deep gold in the clefts
+const GOLD = [1.55, 1.18, 0.46], PALE = [1.95, 1.62, 0.84], DEEP = [0.98, 0.62, 0.18];
+function skin(c, f, nu, nv, out) { // f(i, j) -> [x, y, z]; out(p): which way is outside
+  const g = new Geo(), P = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv)); const at = (i, j) => P[clamp(j, 0, nv) * (nu + 1) + clamp(i, 0, nu)]; g.c = []; let flip = 0; const n0 = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = at(i + 1, j), b = at(i - 1, j), d = at(i, j + 1), e = at(i, j - 1), u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [d[0] - e[0], d[1] - e[1], d[2] - e[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, p = at(i, j), o = out(p); n0.push(n.map((q) => q / l)); flip += Math.sign(n[0] * o[0] + n[1] * o[1] + n[2] * o[2]); }
+  const s = flip < 0 ? -1 : 1; P.forEach((p, k) => { const n = n0[k].map((q) => q * s); g.vert(...p, ...n, p[0] / 6 + p[2] / 6, p[1] / 6); const t = fbm(p[0] / 7 + 60, p[2] / 7 + p[1] / 9 + 60, 1e6, 3, 3), up = clamp(smooth(0.25, 0.85, n[1] + (t - 0.5) * 0.5), 0, 1), dark = smooth(0.52, 0.3, t); g.c.push(...[0, 1, 2].map((q) => lerp(lerp(GOLD[q], DEEP[q], dark * 0.8), PALE[q], up) * (0.86 + 0.34 * t))); });
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; if (s < 0) g.i.push(a, b, b + 1, a, b + 1, a + 1); else g.i.push(a, a + 1, b + 1, a, b + 1, b); }
+  c.add('rockGold', g);
 }
-function crag(c, t, k) { // a tall buttress with vertical ribs; cut back where water falls
-  const { x, z, rho, h, cuts } = t, y0 = 26, nu = 52, nv = 26, H = h - y0;
-  const f = (u, v) => {
-    const a = u * TAU, cx = Math.sin(a), cz = Math.cos(a), top = v > 0.84, w = top ? 1 : v / 0.84, y = y0 + H * w;
-    const rib = Math.pow(1 - Math.abs(fbm(cx * 2.1 + k * 5 + 9, cz * 2.1 + y * 0.018 + 9, 1e6, 3, k) * 2 - 1), 1.6), led = fbm(cx * 1.2 + k + 9, y * 0.16 + cz + 9, 1e6, 3, k + 7), fine = fbm(cx * rho * 0.6 + 40, y * 0.5 + cz * rho * 0.6 + 40, 1e6, 3, 4);
-    let r = rho * (1.62 - 0.76 * Math.pow(w, 0.85)) * (0.72 + 0.44 * rib + 0.5 * (led - 0.4)) + (fine - 0.5) * 1.2; const cut = cuts.find(([q, cw]) => turn(a, q) * rho < cw * 0.62); if (cut) r = lerp(rho * 0.84, r, smooth(cut[1] * 0.42, cut[1] * 0.62, turn(a, cut[0]) * rho)) ;
-    if (!top) return [cx * r, y, cz * r]; const q = (v - 0.84) / 0.16; return [cx * r * (1 - q), y + Math.sin(q * Math.PI * 0.5) * 0.7, cz * r * (1 - q)];
-  };
-  const g = sheet(f, nu, nv, { uv: (u, v) => [(u * rho * 6.3) / 6, (v * H) / 6] }); let s = 0; for (let i = 0; i < g.p.length; i += 3) s += g.p[i] * g.n[i] + g.p[i + 2] * g.n[i + 2]; if (s < 0) { for (let i = 0; i < g.n.length; i++) g.n[i] *= -1; for (let i = 0; i < g.i.length; i += 3) { const q = g.i[i + 1]; g.i[i + 1] = g.i[i + 2]; g.i[i + 2] = q; } }
-  const gold = h > 47; g.c = []; for (let i = 0; i < g.p.length; i += 3) { const n = fbm(g.p[i] * 0.3 + 30 + k, g.p[i + 1] * 0.2 + g.p[i + 2] * 0.3 + 30, 1e6, 3, 6), m = clamp(smooth(0.35, 0.75, g.n[i + 1]) + smooth(0.62, 0.8, n) * 0.5, 0, 1) * (gold ? 0.75 : 1), w = 0.75 + 0.5 * n; if (gold) g.c.push(lerp(w * 1.7, 0.72, m), lerp(w * 1.5, 0.9, m), lerp(w * 1.2, 0.4, m)); else g.c.push(lerp(w * 1.06, 0.36, m), lerp(w, 0.62, m), lerp(w * 0.94, 0.2, m)); }
-  c.add(gold ? 'rockGold' : 'rockWild', g, x, 0, z);
+const outward = (p) => [p[0] - X, 6, p[2] - Z];
+function mountain(c) {
+  c.zone = 'meru'; const strips = Math.round((T1 + GHOST - T0) / 0.3), pt = (t, v, cap) => { const [, r, y] = cliff(t, v, cap), [x, z] = ring(t, r); return [x, y, z]; };
+  const tall = (t, cap) => cliff(t, 0, cap, true)[2] - cliff(t, 1, cap, true)[2];
+  for (const cap of [false, true]) { const a0 = cap ? T1 - TAU : T0, a1 = cap ? T1 : T1 + GHOST, n = Math.round((a1 - a0) / 0.3); for (let k = 0; k < n; k++) { const t0 = lerp(a0, a1, k / n), t1 = lerp(a0, a1, (k + 1) / n), H = Math.max(tall(t0, cap), tall(t1, cap)); if (H < 0.3) continue; skin(c, (u, v) => pt(lerp(t0, t1, u), v, cap), Math.max(8, Math.round(((t1 - t0) * 56) / 1.25)), Math.max(3, Math.ceil(H / 1.3)), outward); } }
+  // the ledge itself, a little below the paving; it dips where a stream passes under the way
+  for (let k = 0; k < strips; k++) { const t0 = lerp(T0, T1 + GHOST, k / strips), t1 = lerp(T0, T1 + GHOST, (k + 1) / strips); skin(c, (u, v) => { const t = lerp(t0, t1, u), r = lerp(ledgeIn(t), ledgeOut(t) + 0.02, v), y = t > T1 ? TOP.y : wayY(t), [x, z] = ring(t, r), g = crossing(t); return [x, y - lerp(0.5, 0.8, v) - 1.6 * g, z]; }, 14, 5, () => [0, 1, 0]); }
+  // the bay in front, inside the road
+  skin(c, (u, v) => { const a = lerp(-0.62, 0.62, u), r = lerp(44, 83.6, v), [x, z] = ring(a, r); return [x, height(x, z), z]; }, 58, 34, () => [0, 1, 0]);
+  // the foothills outside the road
+  const RR = []; for (let r = 82.6; r < 98; r += 0.8) RR.push(r); for (let r = 98; r <= 164; r += 1.6) RR.push(r); const m = 24, na = 17; c.zone = 'merufoot'; for (let k = 0; k < m; k++) skin(c, (u, v) => { const [x, z] = ring(((k + u) / m) * TAU, RR[Math.round(v * (RR.length - 1))]); return [x, height(x, z), z]; }, na, RR.length - 1, () => [0, 1, 0]);
 }
-function greens(c, R) {
-  c.zone = 'merugreen'; const slope = (x, z) => Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2;
-  for (let k = 0, t = 0; k < 420 && t < 8000; t++) { const a = R() * TAU, r = 47 + R() * 92, [x, z] = ring(a, r), y = height(x, z); if (y < 6 || slope(x, z) > 1.15 || CRAGS.some((q) => Math.hypot(q.x - x, q.z - z) < q.rho * 1.2) || (Math.abs(x) < 13 && z > Z) || Math.hypot(x - X, z - Z - HEART.r) < HEART.R + 5.5 || (Math.abs(r - ROAD.r) < ROAD.w + 2.2 && Math.abs(turn(a, 0)) < ROAD.a + 0.1) || Object.values(GATES).some((g) => r > 86 && turn(a, g) * r < 7)) continue; k++; if (k % 4 === 0) bush(c, x, y - 0.3, z, 1.2 + R() * 1.2, R, R() < 0.35 ? 'pink' : 'leaf'); else gardenTree(c, x, y - 0.4, z, 1.3 + R() * 1.1, R, R() < 0.14 ? 'pink' : 'leaf', { far: true, style: ['mid', 'tall', 'wide', 'lean', 'giant'][k % 5] }); }
-  for (const t of CRAGS) if (t.h < 64) for (let k = 0; k < 3; k++) { const a = R() * TAU; gardenTree(c, t.x + Math.sin(a) * t.rho * 0.45, t.h - 0.2, t.z + Math.cos(a) * t.rho * 0.45, 1.0 + R() * 0.6, R, R() < 0.3 ? 'pink' : 'leaf', { far: true, style: 'wide' }); }
+// ---------- the winding stair: marble steps with golden edges, level landings with a golden lotus inlaid, a white balustrade on the outside
+function way(c) {
+  const W = (t) => wayW(t), P = (t, o, y) => { const [x, z] = ring(t, wayR(t) + o); return [x, y, z]; }; c.zone = 'meruway';
+  const slab = (s0, s1, y0, y1, n) => { // the paving with its moulded edge; it carries the way over the streams like a bridge
+    const T = (u) => arcT(lerp(s0, s1, u)), yy = (u) => lerp(y0, y1, u); for (const q of [-1, 1]) { const side = (m, o0, h0, o1, h1) => c.add(m, sheet((u, v) => P(T(u), q * (W(T(u)) + lerp(o0, o1, v)), yy(u) + lerp(h0, h1, v)), n, 1, { up: [0, 1, 0] })); const wall = (m, o, h0, h1) => c.add(m, sheet((u, v) => P(T(u), q * (W(T(u)) + o), yy(u) + lerp(h0, h1, v)), n, 1, { up: (() => { const a = T(0.5); return [Math.sin(a) * q, 0, Math.cos(a) * q]; })() })); wall('marble', 0.42, -1.05, 0.12); side('marble', -0.18, 0.12, 0.42, 0.12); wall(G, 0.47, -0.62, -0.34); wall(G, 0.46, -1.08, -0.92); }
+    c.add('marble', sheet((u, v) => P(T(u), lerp(-1, 1, v) * (W(T(u)) + 0.42), yy(u) - 1.05), n, 1, { up: [0, -1, 0] })); };
+  for (const q of RESTS) { const n = Math.max(4, Math.round((q.s1 - q.s0) / 1.4)), T = (u) => arcT(lerp(q.s0, q.s1, u)); slab(q.s0, q.s1, q.y, q.y, n); c.add('floor', sheet((u, v) => P(T(u), lerp(-1, 1, v) * W(T(u)), q.y), n, 2, { up: [0, 1, 0], uv: (u, v) => [lerp(q.s0, q.s1, u), v * 2 * W(q.t)] })); for (const o of [-1, 1]) c.add(G, sheet((u, v) => P(T(u), o * (W(T(u)) - 0.55) + (v - 0.5) * 0.14, q.y + 0.012), n, 1, { up: [0, 1, 0] })); const [x, z] = ring(q.t, wayR(q.t)); if (q.y > HEART.y && q.y < TOP.y) decal(c, 'medal', x, q.y + 0.016, z, W(q.t) * 1.35, W(q.t) * 1.35, q.t); }
+  for (const f of STAIRS) { const n = Math.round((f.y1 - f.y0) / 0.19), h = (f.y1 - f.y0) / n; slab(f.s0, f.s1, f.y0, f.y1, 12);
+    for (let k = 0; k < n; k++) { const a = arcT(lerp(f.s0, f.s1, k / n)), b = arcT(lerp(f.s0, f.s1, (k + 1) / n)), y = f.y0 + h * (k + 1), w = W(a); c.add('step', sheet((u, v) => P(lerp(a, b, v), lerp(-w, w, u), y), 2, 1, { up: [0, 1, 0], uv: (u, v) => [u * 2 * w, v * 0.4] })); c.add('step', sheet((u, v) => P(a, lerp(-w, w, u), y - h * v), 2, 1, { up: [-Math.cos(a), 0, Math.sin(a)], uv: (u, v) => [u * 2 * w, v * 0.2] })); if (k % 2 === 0) c.add(G, sheet((u, v) => P(lerp(a, b, 0.16 * v), lerp(-w, w, u), y + 0.008), 1, 1, { up: [0, 1, 0] })); } }
+  // balustrade
+  const seg = 5.4, m = Math.round(LENGTH / seg); let last = null; const pts = [...STAIRS.flatMap((f) => [f.s0, f.s1])]; const S = [3.2]; for (const e of [...pts, LENGTH]) { const a = S[S.length - 1], n = Math.max(1, Math.round((e - a) / seg)); if (e - a < 0.5) continue; for (let i = 1; i <= n; i++) S.push(lerp(a, e, i / n)); } void m; void last;
+  S.slice(1).forEach((s, i) => { const a = arcT(S[i]), b = arcT(s), p = P(a, W(a) + 0.12, wayY(a) + 0.1), q = P(b, W(b) + 0.12, wayY(b) + 0.1); rail(c, ...p, ...q, { gap: 2.7, lamp: i % 3 ? 0 : 2, ends: [i === 0 ? 1 : 0, 1], s: 1.05 }); });
+  // lotus lamps on the landings, close to the rock
+  for (const q of RESTS.slice(1, -1)) for (const u of [0.12, 0.88]) { const t = arcT(lerp(q.s0, q.s1, u)); if (crossing(t) > 0.2) continue; const [x, z] = ring(t, wayR(t) - W(t) - 0.55); lotusLamp(c, x, q.y - 0.3, z, 1.15); post(x, z, 0.7, q.y - 1, q.y + 3); }
 }
-// ---------- the road, the stair and the terrace of the heart
+// ---------- the court on the summit
+function court(c) {
+  const y = TOP.y, r = TOP.r; c.zone = 'merutop'; c.add('marble', loft(circlePoly(r, 72), [[1.02, y - 2.2], [1.02, y - 0.9], [1.045, y - 0.7]]), X, 0, Z); c.add(G, loft(circlePoly(r, 72), [[1.045, y - 0.7], [1.06, y - 0.5], [1.03, y - 0.3]]), X, 0, Z); c.add('floor', loft(circlePoly(r, 72), [[1.03, y - 0.3], [1.02, y - 0.004]], { top: true }), X, 0, Z);
+  const open = [arcT(RESTS[RESTS.length - 1].s0) - T1 + 0.06, 0.02], n = 40; for (let k = 0; k < n; k++) { const a = open[1] + ((TAU + open[0] - open[1]) * k) / n, b = open[1] + ((TAU + open[0] - open[1]) * (k + 1)) / n, p = ring(a, r - 0.2), q = ring(b, r - 0.2); rail(c, p[0], y, p[1], q[0], y, q[1], { gap: 1.6, lamp: k % 4 ? 0 : 1, ends: [1, k === n - 1 ? 1 : 0], s: 1.05 }); for (let i = 0; i < 4; i++) { const [x, z] = ring(lerp(a, b, i / 4), r - 0.2); post(x, z, 0.4, y - 1, y + 3); } }
+  { const p = ring(T1 + 0.01, r - 0.4), q = ring(T1 + 0.01, wayR(T1) + wayW(T1) + 0.1); rail(c, p[0], y, p[1], q[0], y, q[1], { gap: 1.8, s: 1.05 }); }
+}
+// ---------- the road round the foot, the stair and the terrace of the heart
 function band(c, mat, r0, r1, a0, a1, y, n, uv) { c.add(mat, sheet((u, v) => { const a = lerp(a0, a1, u), r = lerp(r0, r1, v); return [X + Math.sin(a) * r, y, Z + Math.cos(a) * r]; }, n, 1, { up: [0, 1, 0], uv })); }
 function road(c, R) {
-  const { r, w, y, a: A } = ROAD, N = 58, gates = Object.values(GATES); c.zone = 'meru';
-  band(c, 'floor', r - w, r + w, -A, A, y, 150, (u, v) => [u * 2 * A * r, v * 2 * w]); band(c, 'strip', r - 1.2, r + 1.2, -A, A, y + 0.014, 150, (u, v) => [u * 64, v]);
-  for (const [q, s] of [[r + w - 0.25, 1], [r - w + 0.25, -1]]) { const n = Math.round((2 * A * q) / 5.6); for (let k = 0; k < n; k++) { // walls and battlements on both sides, open at the bridges and at the stair
+  const { r, w, y } = ROAD, A = Math.PI, gates = Object.values(GATES), wet = STREAMS.map((s) => [s.P.find((p) => p.road).a, s.w]); c.zone = 'meru';
+  band(c, 'floor', r - w, r + w, -A, A, y, 280, (u, v) => [u * 2 * A * r, v * 2 * w]); band(c, 'strip', r - 1.2, r + 1.2, -A, A, y + 0.014, 280, (u, v) => [u * 112, v]); band(c, 'marble', r - w - 0.3, r + w + 0.3, -A, A, y - 0.85, 280);
+  for (const [q, s] of [[r + w - 0.25, 1], [r - w + 0.25, -1]]) { const n = Math.round((2 * A * q) / 5.6); for (let k = 0; k < n; k++) { // walls and battlements on both sides, open at the bridges and at the stair; no wall where a stream comes through
     let a = -A + (k / n) * 2 * A, b = a + (2 * A) / n; const g = (s > 0 ? gates : [0]).find((v) => turn((a + b) / 2, v) * q < 4.3 + 2.8), half = 4.3 / q; if (g !== undefined) { if (a < g - half && b > g - half) b = g - half; else if (a < g + half && b > g + half) a = g + half; else continue; }
-    const L = (b - a) * q; if (L < 0.5) continue; const m = (a + b) / 2, [x, z] = ring(m, q); c.at(x, y, z, m + (s > 0 ? 0 : Math.PI), 1, () => { crenel(c, L + 0.04, { gap: 1.3, post: 5 }); if (s > 0) c.at(0, 0, 0.35, 0, 1, () => fortWall(c, L + 0.1, 4.2, { bay: 5.6, rows: 1 })); }); const e = Math.ceil(L / 0.8); for (let i = 0; i <= e; i++) { const [px, pz] = ring(lerp(a, b, i / e), q); post(px, pz, 0.5, y - 1, y + 3); } } }
-  for (const s of [-1, 1]) for (let q = -w; q <= w; q += 0.8) { const [x, z] = ring(s * (A - 0.012), r + q); post(x, z, 0.5, y - 1, y + 3); } for (const s of [-1, 1]) { const [x, z] = ring(s * (A - 0.012), r); c.at(x, y, z, s * A + Math.PI / 2, 1, () => crenel(c, 2 * w, { gap: 1.3 })); }
-  for (let k = 0; k < 15; k++) { const a = -A + 0.12 + (k / 14) * (2 * A - 0.24); if (gates.some((g) => turn(a, g) * r < 7)) continue; const [x, z] = ring(a, r + 3.3); lotusLamp(c, x, y, z, 1.25); post(x, z, 0.8, y - 1, y + 3); }
-  for (const f of ROADFALLS) c.at(f.x, y - 3.1, f.z, f.yaw, 1, () => c.add('gold', loft(rectPoly(f.w + 0.8, 1.4), [[0, -0.5], [0.16, -0.3], [0.16, 0]], { mode: 'offset', top: true, bottom: true }), 0, 0, -0.5));
+    const L = (b - a) * q; if (L < 0.5) continue; const m = (a + b) / 2, [x, z] = ring(m, q), run = wet.some(([v, e]) => turn(m, v) * q < e / 2 + L / 2 + 0.2); c.at(x, y, z, m + (s > 0 ? 0 : Math.PI), 1, () => { crenel(c, L + 0.04, { gap: 1.3, post: 5 }); c.add('marble', box(L + 0.06, 0.9, 0.6), 0, -0.9, 0); if (s > 0 && !run) c.at(0, 0, 0.35, 0, 1, () => fortWall(c, L + 0.1, 4.2, { bay: 5.6, rows: 1 })); }); const e = Math.ceil(L / 0.8); for (let i = 0; i <= e; i++) { const [px, pz] = ring(lerp(a, b, i / e), q); post(px, pz, 0.5, y - 1, y + 3); } } }
+  for (let k = 0; k < 26; k++) { const a = -A + ((k + 0.5) / 26) * 2 * A; if (gates.some((g) => turn(a, g) * r < 7)) continue; const [x, z] = ring(a, r + 3.3); lotusLamp(c, x, y, z, 1.25); post(x, z, 0.8, y - 1, y + 3); }
   // a golden gate where every bridge arrives
-  c.zone = 'gate'; for (const [id, g] of Object.entries(GATES)) { const [x, z] = ring(g, r + w + 0.6), front = id === 'front', s = front ? 0.92 : 0.78, a = 4.35 / s; c.at(x, y, z, g, s, () => c.wear(front ? {} : DRESS[id], () => goldGate(c, { a, wings: false, gems: front ? undefined : ['gem', 'crystal', 'gem', 'glass'] }))); for (const q of [-1, 1]) for (const u of [a + 0.9, a + 1.9]) post(x + Math.cos(g) * q * u * s, z - Math.sin(g) * q * u * s, 1.0, y - 1, y + 10); }
+  c.zone = 'gate'; for (const [id, g] of Object.entries(GATES)) { if (id === 'front') continue; const [x, z] = ring(g, r + w + 0.6), s = 0.78, a = 4.35 / s; c.at(x, y, z, g, s, () => c.wear(DRESS[id], () => goldGate(c, { a, wings: false, gems: ['gem', 'crystal', 'gem', 'glass'] }))); for (const q of [-1, 1]) for (const u of [a + 0.9, a + 1.9]) post(x + Math.cos(g) * q * u * s, z - Math.sin(g) * q * u * s, 1.0, y - 1, y + 10); }
   // stair and terrace
   c.zone = 'meru'; const rise = STAIR.y - y, run = STAIR.r0 - STAIR.r1, z0 = Z + STAIR.r0; c.at(X, y, z0, 0, 1, () => stairs(c, STAIR.w * 2, rise, run, { cheek: true, lamp: 2 })); const f = MAP.frame(X, y, z0, 0); for (const q of [-1, 1]) for (let k = 0; k < 8; k++) f.wall(q > 0 ? STAIR.w : -STAIR.w - 0.8, q > 0 ? STAIR.w + 0.8 : -STAIR.w, -(run / 8) * (k + 1), -(run / 8) * k + (k ? 0 : 0.4), -1, ((k + 1) / 8) * rise + 1.2);
-  const hz = Z + HEART.r, H = HEART.R; c.add('marble', loft(circlePoly(H, 48), [[1.02, HEART.y - 9], [1.02, HEART.y - 0.9], [1.05, HEART.y - 0.7]]), X, 0, hz); c.add('goldPlain', loft(circlePoly(H, 48), [[1.05, HEART.y - 0.7], [1.07, HEART.y - 0.5], [1.03, HEART.y - 0.3]]), X, 0, hz); c.add('floor', loft(circlePoly(H, 48), [[1.03, HEART.y - 0.3], [1.02, HEART.y]], { top: true }), X, 0, hz); decal(c, 'medal', X, HEART.y + 0.015, hz + 8.2, 9, 9);
-  c.add('floor', box(STAIR.w * 2 + 1.4, 1.6, STAIR.r1 - HEART.r - H + 1.4), X, HEART.y - 1.608, Z + STAIR.r1 - (STAIR.r1 - HEART.r - H + 1.4) / 2); // the landing that joins the straight stair to the round terrace
-  const n = 26; for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * TAU; if (turn(a, 0) * H < 4.6) continue; const L = (TAU * (H - 0.4)) / n; c.at(X + Math.sin(a) * (H - 0.4), HEART.y, hz + Math.cos(a) * (H - 0.4), a, 1, () => crenel(c, L, { gap: 1.2, post: 3 })); for (let i = 0; i < 5; i++) { const b = a + ((i / 5 - 0.5) * TAU) / n; post(X + Math.sin(b) * (H - 0.4), hz + Math.cos(b) * (H - 0.4), 0.5, HEART.y - 1, HEART.y + 3); } }
-}
-function hut(c, w, d, h, { roof = 1, sp = 0 } = {}) { // small golden temple with lit doors
-  c.add('goldBig', loft(rectPoly(w * 1.16, d * 1.16), [[0.2, 0], [0.2, 0.3], [0, 0.5], [0, 0.9], [0.14, 1.05]], { mode: 'offset', top: true })); c.add('goldBig', box(w * 0.84, h, d * 0.84), 0, 1, 0); for (const [z, q] of [[1, 0], [-1, 1]]) c.at(0, 1, z * d * 0.43, q * Math.PI, 1, () => { c.add('glow', loft([[-0.8, 0], [0.8, 0], [0.8, h * 0.5], [0, h * 0.78], [-0.8, h * 0.5]], [[1, 0], [1, 0.05]], { top: true }), 0, 0, 0, 0, [w * 0.18, 1, 1], Math.PI / 2 * 0); });
-  for (const x of [-1, -0.4, 0.4, 1]) for (const z of [-1, 1]) c.at(x * w * 0.46, 1, z * d * 0.5, 0, 1, () => c.add('goldPlain', lathe([[0.26, 0], [0.18, 0.2], [0.15, h - 0.6], [0.34, h]], 10))); c.add('gold', loft(rectPoly(w * 1.04, d * 1.1), [[-0.2, h + 0.7], [0.2, h + 1], [0.2, h + 1.3]], { mode: 'offset', top: true }));
-  c.at(0, h + 1.3, 0, 0, 1, () => { gable(c, { w: w * 1.2, h: w * 0.62 * roof, z0: -d * 0.66, z1: d * 0.66, n: 2, step: d * 0.1, s: Math.min(1, w * 0.1), lod: 1, soffit: false }); if (sp) c.at(0, w * 0.36, 0, 0, 1, () => crown(c, w * 0.26 * sp, { H: w * 1.9 * sp, tiers: 5, lod: 1, seg: 9 })); });
-}
-function temples(c, R) {
-  const on = (x, y, z, a, s, fn) => c.at(x, y, z, a, s, fn);
-  // a temple on every crag, and slender golden pinnacles growing out of the rock around it
-  CRAGS.forEach((t, k) => { if (!k) return; const a = Math.atan2(t.x - X, t.z - Z), tall = t.h > 62, w = Math.min(7.4, t.rho * 0.78); if (tall || k % 2) on(t.x, t.h - 0.4, t.z, a, 1, () => hut(c, w, w * 0.8, w * 0.62, { sp: 1 })); else on(t.x, t.h - 0.3, t.z, a, 1, () => { c.add('goldBig', loft(circlePoly(1.9, 12), [[1, -1], [1, 1], [0.8, 1.4]], { top: true })); c.at(0, 1.2, 0, 0, 1, () => crown(c, 1.6, { H: 11, tiers: 5, lod: 1, seg: 9 })); });
-    const n = tall ? 5 : 2; for (let q = 0; q < n; q++) { const b = a + (q - (n - 1) / 2) * 0.95 + (R() - 0.5) * 0.4; if (t.cuts.some(([g, cw]) => turn(b, g) * t.rho < cw)) continue; const d = t.rho * 0.92, y = t.h - 5 - R() * (tall ? 16 : 6), s = 0.95 + R() * 0.9; on(t.x + Math.sin(b) * d, y, t.z + Math.cos(b) * d, b, s, () => { c.add('goldBig', loft(rectPoly(1.7, 1.7), [[0, -5], [0, 1.8], [0.24, 2.2], [0.24, 2.5]], { mode: 'offset', top: true })); c.add('glow', loft([[-0.36, 0], [0.36, 0], [0.36, 1], [0, 1.5], [-0.36, 1]], [[1, 0], [1, 0.04]], { top: true }), 0, 0.2, 0.86, 0, 1, Math.PI / 2); c.at(0, 2.5, 0, 0, 1, () => crown(c, 1.25, { H: 8.5, tiers: 4, lod: 1, seg: 8 })); }); } });
-  // golden shrines among the foothills
-  for (let k = 0, t = 0; k < 26 && t < 900; t++) { const a = (R() * 2 - 1) * 2.6, r = 58 + R() * 19, [x, z] = ring(a, r), y = height(x, z); if (Math.abs(x) < 17 && z > Z || Math.hypot(x - X, z - Z - HEART.r) < HEART.R + 4) continue; if (y < 32 || CRAGS.some((q) => Math.hypot(q.x - x, q.z - z) < q.rho + 3)) continue; k++; on(x, y - 1.2, z, a, 0.8 + R() * 0.45, () => (k % 3 ? (c.add('goldBig', loft(rectPoly(2.1, 2.1), [[0.3, -3], [0.3, 0.5], [0, 0.9], [0, 3], [0.3, 3.4]], { mode: 'offset', top: true })), c.at(0, 3.4, 0, 0, 1, () => crown(c, 1.5, { H: 9.5, tiers: 4, lod: 1, seg: 8 }))) : hut(c, 5.4, 4.4, 3.4, { sp: 1 }))); }
-  // the summit palace of light
-  c.at(X, CRAGS[0].h - 0.5, Z, 0, 1.06, () => {
-    c.add('goldBig', loft(rectPoly(12.4, 12.4), [[0.3, -3], [0.3, 0.5], [0, 0.8], [0, 1.6], [0.3, 1.9]], { mode: 'offset', top: true }));
-    for (let q = 0; q < 4; q++) c.at(0, 1.9, 0, q * Math.PI / 2, 1, () => c.at(0, 0, 3.6, 0, 1, () => hut(c, 6.4, 5.4, 4.6, { roof: 1.1 }))); for (const x of [-1, 1]) for (const z of [-1, 1]) c.at(x * 5.2, 1.9, z * 5.2, 0, 1, () => { c.add('goldBig', box(2, 4.4, 2)); c.at(0, 4.4, 0, 0, 1, () => crown(c, 1.5, { H: 11, tiers: 5 })); });
-    c.add('goldBig', box(6.2, 9.4, 6.2), 0, 1.9, 0); c.at(0, 11, 0, 0, 1, () => crown(c, 4.6, { H: 27, tiers: 8 })); c.add('lamp', ball(0.5, 12), 0, 38.4, 0);
-  });
-  // rings of light around the summit
-  c.zone = 'halo'; for (const [r, y, t, k] of [[30, 163, 0.3, 0.1], [47, 152, 0.24, -0.07], [38, 158, 0.12, 0.04]]) c.add('ring', tube(Array.from({ length: 121 }, (_, i) => { const a = (i / 120) * TAU; return [X + Math.sin(a) * r, y + Math.sin(a + 0.6) * r * k, Z + Math.cos(a) * r]; }), t, 6));
+  const hz = Z + HEART.r, H = HEART.R; c.add('marble', loft(circlePoly(H, 48), [[1.02, HEART.y - 7], [1.02, HEART.y - 0.9], [1.05, HEART.y - 0.7]]), X, 0, hz); c.add(G, loft(circlePoly(H, 48), [[1.05, HEART.y - 0.7], [1.07, HEART.y - 0.5], [1.03, HEART.y - 0.3]]), X, 0, hz); c.add('floor', loft(circlePoly(H, 48), [[1.03, HEART.y - 0.3], [1.02, HEART.y]], { top: true }), X, 0, hz); decal(c, 'medal', X, HEART.y + 0.015, hz + 7.4, 8, 8);
+  const n = 26, start = Math.atan2(ring(T0, wayR(T0))[0] - X, ring(T0, wayR(T0))[1] - hz); for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * TAU; if (turn(a, 0) * H < 4.4 || turn(a, start) * H < wayW(T0) + 1.6) continue; const L = (TAU * (H - 0.4)) / n; c.at(X + Math.sin(a) * (H - 0.4), HEART.y, hz + Math.cos(a) * (H - 0.4), a, 1, () => crenel(c, L, { gap: 1.2, post: 3 })); for (let i = 0; i < 5; i++) { const b = a + ((i / 5 - 0.5) * TAU) / n; post(X + Math.sin(b) * (H - 0.4), hz + Math.cos(b) * (H - 0.4), 0.5, HEART.y - 1, HEART.y + 3); } }
 }
 function heart(c) { // the crystal lotus that burns without a flame
   c.at(0, 1.0, 0.2, 0, 1, () => { c.add('gold', lathe([[1.1, 0], [1.15, 0.12], [0.5, 0.4], [0.42, 0.9], [1.0, 1.25], [1.1, 1.4], [0.2, 1.4]], 24)); c.at(0, 1.4, 0, 0, 1.15, () => { for (const [n, L, t, o, m] of [[10, 1.2, 1.05, 0, 'lotusGlow'], [10, 1.15, 0.7, 0.5, 'petalLamp'], [7, 1.0, 0.34, 0, 'lotusGlow']]) for (let k = 0; k < n; k++) c.at(0, 0, 0, ((k + o) / n) * TAU, 1, () => c.add(m, petalGeo(0.7, L, t, null, null, 3, 5))); }); c.add('lamp', loft(circlePoly(0.34, 6), [[0.05, 1.7], [1, 2.4], [0.8, 3.0], [0.02, 3.8]])); });
+}
+// boulders along the streams, so that their beds melt into the mountain
+function boulders(c, R) {
+  MERUFALLS.forEach((f, i) => { c.zone = 'merufoot'; const S = Math.sin(f.yaw), C = Math.cos(f.yaw), k = f.k; for (let j = 0; j + 1 < f.steps.length; j++) { const [y, d, o = 0, q = 1] = f.steps[j], y2 = f.steps[j + 1][0]; for (const s of [-1, 1]) for (let t = 0; t < 2; t++) { const v = (t + R()) / 2, a = o + s * ((f.w * q) / 2 + k * (1.3 + 1.2 * v + R() * 0.5)), e = d - 0.5 * k - R() * k, r = k * (0.7 + R() * 0.9); rock(c, f.x + C * a + S * e, y - (y - y2) * v - 0.2 * k, f.z - S * a + C * e, r, i * 7 + j * 13 + t * 3 + s, 0.9, 8, 5); } } });
 }

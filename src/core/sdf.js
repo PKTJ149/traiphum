@@ -19,7 +19,7 @@ function dist(q, x, y, z) {
   return len(px - bx * h, py - by * h, pz - bz * h) - (q.ra + (q.rb - q.ra) * h);
 }
 export function blend(prims, k) {
-  return (x, y, z) => {
+  const f = (x, y, z) => {
     let d = 1e9;
     for (const q of prims) {
       const e = dist(q, x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k;
@@ -27,8 +27,10 @@ export function blend(prims, k) {
     }
     return d;
   };
+  f.near = (x, y, z, reach, soft = 5) => { const e = prims.map((q) => dist(q, x, y, z)), m = Math.min(...e) + soft * k + reach, some = prims.filter((_, i) => e[i] <= m); return some.length < prims.length ? blend(some, k) : f; }; // the same body with only the parts that matter close to one point
+  return f;
 }
-export function mesh(f, prims, cell, pad = 0.1, uvs = 1) {
+export function mesh(f, prims, cell, pad = 0.1, uvs = 1, quick = false) { // quick: looks less far round each block, for bodies of many thin folds
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const q of prims) for (let a = 0; a < 3; a++) {
     const r = q.t === 0 ? (a === 0 ? q.r[0] : Math.max(q.r[1], q.r[2])) : Math.max(q.ra, q.rb);
@@ -37,7 +39,12 @@ export function mesh(f, prims, cell, pad = 0.1, uvs = 1) {
   }
   const N = lo.map((l, a) => Math.ceil((hi[a] - l) / cell) + 1), [nx, ny, nz] = N;
   const F = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[id(i, j, k)] = f(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  // Blocks of 4 x 4 x 4 points: one look at the middle tells whether the surface can be near. Far blocks are filled with that one value, near ones only ask the parts close by
+  const B = 4, far = cell * (quick ? 7 : 13), part = new Map(), at = (i, j, k) => part.get((i >> 2) + 4096 * ((j >> 2) + 4096 * (k >> 2))) || f;
+  for (let K = 0; K < nz; K += B) for (let J = 0; J < ny; J += B) for (let I = 0; I < nx; I += B) {
+    const c = [lo[0] + (I + 1.5) * cell, lo[1] + (J + 1.5) * cell, lo[2] + (K + 1.5) * cell], m = f(...c), skip = Math.abs(m) > far, g = !skip && f.near ? f.near(...c, cell * (quick ? 5 : 12), quick ? 2 : 5) : f; if (g !== f) part.set((I >> 2) + 4096 * ((J >> 2) + 4096 * (K >> 2)), g);
+    for (let k = K; k < Math.min(K + B, nz); k++) for (let j = J; j < Math.min(J + B, ny); j++) for (let i = I; i < Math.min(I + B, nx); i++) F[id(i, j, k)] = skip ? m : g(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  }
   const g = new Geo(), vi = new Int32Array(nx * ny * nz).fill(-1), e = cell * 0.5;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let m = 0; const v = [];
@@ -50,7 +57,7 @@ export function mesh(f, prims, cell, pad = 0.1, uvs = 1) {
       x += (c & 1) + (b === 1 ? t : 0); y += ((c >> 1) & 1) + (b === 2 ? t : 0); z += (c >> 2) + (b === 4 ? t : 0); n++;
     }
     const X = lo[0] + (i + x / n) * cell, Y = lo[1] + (j + y / n) * cell, Z = lo[2] + (k + z / n) * cell;
-    let a = f(X + e, Y, Z) - f(X - e, Y, Z), b = f(X, Y + e, Z) - f(X, Y - e, Z), c = f(X, Y, Z + e) - f(X, Y, Z - e);
+    const f1 = at(i, j, k); let a = f1(X + e, Y, Z) - f1(X - e, Y, Z), b = f1(X, Y + e, Z) - f1(X, Y - e, Z), c = f1(X, Y, Z + e) - f1(X, Y, Z - e);
     const l = len(a, b, c) || 1;
     vi[id(i, j, k)] = g.vert(X, Y, Z, a / l, b / l, c / l, (X + Z) * uvs, (Y + Z * 0.3) * uvs);
   }

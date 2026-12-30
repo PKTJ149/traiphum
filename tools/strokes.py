@@ -5,7 +5,7 @@ import numpy as np, sys, struct
 from PIL import Image
 W, H, BW, BH = 1980, 1170, 1440, 900  # the picture, and the middle part that a usual screen shows
 # the main palace in each picture: the drawing begins there
-CX = {'1': (760, 330), '2': (650, 330), '3': (720, 380), '4': (720, 330), '5': (760, 440), '6': (720, 250), 'south': (710, 250), 'west': (720, 300)}
+CX = {'1': (760, 330), '2': (650, 330), '3': (720, 380), '4': (720, 330), '5': (760, 440), '6': (720, 250), 'south': (710, 250), 'west': (720, 300), 'plaza': (800, 430)}
 def blur(a,r):
     k=int(r*3)|1; x=np.arange(-k,k+1); w=np.exp(-x*x/(2*r*r)); w/=w.sum()
     for ax in (0,1):
@@ -65,6 +65,7 @@ def trace(im):
             out.append((lvl,q,float(g)))
     return out
 def order(im,k):
+    if k=='plaza': im=im.convert('RGB').point([round(255*(i/255)**.8) for i in range(256)]*3) # its sky is lifted a little, or it would be hatched all over
     """Guide lines, big shapes, palace, garden, detail, shading."""
     cx,cy=CX[k]; cx+=(W-BW)//2; cy+=(H-BH)//2; rng=np.random.default_rng(5); L=[]
     lum=blur(np.asarray(im.convert('L'),'float32')/255,4); far=lambda x,y: np.hypot((x-cx)/720,(y-cy)/480)

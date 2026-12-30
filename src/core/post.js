@@ -54,10 +54,13 @@ export class Post {
       void main(){ vec3 c=vec3(0.); if(uOn>.001){ vec2 q=vUv, st=(uS-vUv)*.86/36.; q+=st*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5); float w=1.;
         for(int i=0;i<36;i++){ q+=st; float sk=step(1.,texture2D(tDepth,q).r); vec3 s=texture2D(t,q).rgb; float l=dot(s,vec3(.33)); c+=s*sk*smoothstep(.62,1.5,l)*w; w*=.965; } c/=36.; }
         gl_FragColor=vec4(c*uOn,1.); }`);
-    this.pOut = pass({ tC: v(this.comp.texture), tB: v(this.ups[0].texture), tR: v(this.ray.texture), uT: v(0), uFade: v(0), uExp: v(1), uGrade: v(new THREE.Vector2(0.42, 1.14)) }, `uniform sampler2D tC,tB,tR; uniform float uT,uFade,uExp; uniform vec2 uGrade;
+    this.pOut = pass({ tC: v(this.comp.texture), tB: v(this.ups[0].texture), tR: v(this.ray.texture), uT: v(0), uFade: v(0), uExp: v(1), uGrade: v(new THREE.Vector2(0.42, 1.14)), uDay: v(new THREE.Vector3(1, 1, 1)), tDepth: this.fxU.tDepth, uInv: this.pComp.u.uInv, tLamp: v(null), tFlood: v(null), uBox: v(new THREE.Vector3(0, 0, 1)), uLit: v(0) }, `uniform sampler2D tC,tB,tR,tDepth,tLamp,tFlood; uniform float uT,uFade,uExp,uLit; uniform vec2 uGrade; uniform vec3 uDay,uBox; uniform mat4 uInv; // uDay: the tint of the hour; what shines by itself keeps its own light
+      // light of all the lamps of a world, looked up in a map seen from above (art/lampfield.js)
+      vec3 lamps(){ float d=texture2D(tDepth,vUv).r; if(d>=1.) return vec3(0.); vec4 p=uInv*vec4(vUv*2.-1.,d*2.-1.,1.); vec3 P=p.xyz/p.w; vec2 q=(P.xz-uBox.xy)/(2.*uBox.z)+.5; if(min(q.x,q.y)<0.||max(q.x,q.y)>1.) return vec3(0.);
+        vec4 l=texture2D(tLamp,q), f=texture2D(tFlood,q); float y=P.y-l.w, h=P.y-f.w; y/=y>0.?5.:9.; return l.rgb/(1.+y*y)+f.rgb*smoothstep(-3.,1.5,h)*exp(-max(h,0.)/34.); }
       vec3 ok(vec3 c){ return vec3(c.r>=0.?min(c.r,60.):0., c.g>=0.?min(c.g,60.):0., c.b>=0.?min(c.b,60.):0.); }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-      void main(){ vec3 c=ok(texture2D(tC,vUv).rgb)+ok(texture2D(tB,vUv).rgb)*.12+ok(texture2D(tR,vUv).rgb)*vec3(1.,.80,.52)*.13;
+      void main(){ vec3 a=ok(texture2D(tC,vUv).rgb); vec3 day=uDay; if(uLit>.001) day+=lamps()*uLit; a*=mix(day,max(day,vec3(1.)),smoothstep(1.15,2.6,max(a.r,max(a.g,a.b)))*.85); vec3 c=a+ok(texture2D(tB,vUv).rgb)*.12*mix(uDay,vec3(1.),.45)+ok(texture2D(tR,vUv).rgb)*vec3(1.,.80,.52)*.13*uDay;
         c*=uExp; c=aces(c*.60); c=mix(c,c*c*(3.-2.*c),uGrade.x);
         float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uGrade.y),0.); c=mix(c,c*vec3(1.03,1.,.965)+vec3(.0,.002,.012),.8);
         vec2 q=vUv-.5; c*=1.-dot(q,q)*.42;
@@ -66,6 +69,8 @@ export class Post {
   }
   // haze colours of a heaven, grade: its contrast and richness of colour, and where its light rays come from (a point in the world, or the sun)
   setWorld({ fog = {}, rays = null, grade = [0.42, 1.14] }) { this.pOut.u.uGrade.value.set(...grade); const k = this.pComp.u; k.uFogA.value.set(...(fog.a || [0.56, 0.66, 0.90])); k.uFogB.value.set(...(fog.b || [0.98, 0.80, 0.60])); k.uFogK.value.set(fog.k ?? 1, fog.max ?? 0.4); this.rayAt = rays && new THREE.Vector3(...rays); }
+  // the lamp map of a world, or none
+  setField(f) { const u = this.pOut.u; u.tLamp.value = f?.lamps || null; u.tFlood.value = f?.floods || null; if (f) u.uBox.value.set(...f.box); else u.uLit.value = 0; }
   size(w, h) {
     w = Math.max(2, w | 0); h = Math.max(2, h | 0); this.w = w; this.h = h; this.main.setSize(w, h); this.comp.setSize(w, h); this.fxU.uRes.value.set(w, h);
     this.aoRT.setSize(w >> 1, h >> 1); this.ray.setSize(w >> 2, h >> 2);

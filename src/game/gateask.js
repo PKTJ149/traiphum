@@ -1,7 +1,7 @@
 // The question before every gate between the heavens. It opens by itself when you walk up to a door of light, or when you press E near one.
 // Only the button (or Enter) takes you through. After "Stay here" the same gate keeps silent until you have walked away from it.
 import { HEAVENS } from './heavens.js';
-const TINT = { 1: '#2fb8d6', 2: '#f0b04a', 3: '#8f6cf0', 4: '#a9cdf5', 5: '#f09ac0', 6: '#b48cf5' };
+const TINT = { 1: '#2fb8d6', 2: '#f0b04a', 3: '#8f6cf0', 4: '#a9cdf5', 5: '#f09ac0', 6: '#b48cf5', plaza: '#4fb9c4' };
 
 export function gateAsk($, { here, hold, release, go }) { // here(): number of the heaven you are in; hold, release: stop and continue the walk
   const el = $('ask'), yes = $('askGo'), no = $('askStay'); let gate = null, quiet = null, since = 0;
@@ -17,9 +17,9 @@ export function gateAsk($, { here, hold, release, go }) { // here(): number of t
   return {
     get open() { return el.open; },
     ask(p) {
-      if (el.open) return; const h = HEAVENS[p.go - 1], up = p.go > here(); gate = p; since = performance.now(); hold(p);
-      $('askTitle').textContent = `Go ${up ? 'up' : 'down'} to ${h.name} Heaven?`; $('askThai').replaceChildren(...[`ต้องการ${up ? 'ขึ้นไป' : 'ลงไป'}`, `สวรรค์ชั้น${h.thai}`, 'ใช่ไหม'].map((s) => Object.assign(document.createElement('span'), { textContent: s }))); // a line may only end between these parts, never inside a name
-      el.style.setProperty('--door', TINT[p.go]);
+      if (el.open) return; const h = HEAVENS[p.go - 1], up = p.go > here(); gate = p; since = performance.now(); hold(p); // the human world lies below every heaven
+      $('askTitle').textContent = h ? `Go ${up ? 'up' : 'down'} to ${h.name} Heaven?` : 'Go down to the Human World?'; $('askThai').replaceChildren(...[`ต้องการ${up ? 'ขึ้นไป' : 'ลงไป'}`, h ? `สวรรค์ชั้น${h.thai}` : 'โลกมนุษย์', 'ใช่ไหม'].map((s) => Object.assign(document.createElement('span'), { textContent: s }))); // a line may only end between these parts, never inside a name
+      el.style.setProperty('--door', p.tint || TINT[p.go]);
       el.showModal(); el.focus({ preventScroll: true });
     },
     keepQuiet(p) { quiet = p; }, // for the gate you have just come out of

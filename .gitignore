@@ -4,6 +4,8 @@ node_modules/
 
 # Made by `npm run build`
 dist/
+dist-web/
+.wrangler/
 celestial-palace.html
 
 # Working pictures and videos

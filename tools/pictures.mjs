@@ -1,5 +1,5 @@
 // Takes the pictures behind the pencil drawing and the small map from the built game (celestial-palace.html).
-// Run after a world has changed its look, then build again: node tools/pictures.mjs            (all eight worlds)
+// Run after a world has changed its look, then build again: node tools/pictures.mjs            (all nine worlds)
 //                                                           node tools/pictures.mjs 4 west     (only these)
 // Needs Google Chrome, playwright-core (PLAYWRIGHT=/folder/that/has/it if it is not installed here) and python3 with numpy and Pillow.
 // Each opening picture is wider and taller than a screen, so that every window shape finds its part of it: see PIC in src/game/sketch.worker.js.

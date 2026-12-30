@@ -6,7 +6,7 @@ import ground from '../gate/ground.svg?url';
 const PIC = import.meta.glob('../gate/*.webp', { eager: true, query: '?url', import: 'default' }), pic = (n) => PIC[`../gate/${n}.webp`];
 const LIST = [ // set open: true when the world can be visited, and say in main.js where it leads
   { id: 'heaven', name: 'Heaven', thai: 'สวรรค์', line: 'Six heavens, each one higher and brighter than the last.', open: true },
-  { id: 'human', name: 'Human World', thai: 'โลกมนุษย์', line: 'Rivers, rice fields and temples under an open sky.' },
+  { id: 'human', name: 'Human World', thai: 'โลกมนุษย์', line: 'Eight gates, eight civilisations, and a stair that climbs to heaven.', open: true },
   { id: 'hell', name: 'Hell', thai: 'นรก', line: 'Rivers of fire on the road to the palace of Yama.' },
 ];
 export function gateway($) {
@@ -30,6 +30,6 @@ export function gateway($) {
     get open() { return !box.hidden; },
     show() { if (!rows.length) draw(); box.classList.remove('leaving'); box.hidden = false; title.inert = true; name = document.title; document.title = 'Traiphum – The Three Worlds'; on = null; set('heaven'); rows[0].querySelector('.pick').focus({ preventScroll: true, focusVisible: false }); },
     choice: () => new Promise((ok) => { chosen = (id) => { chosen = null; ok(id); }; }),
-    leave: () => new Promise((ok) => { box.classList.add('leaving'); title.inert = false; if (name) document.title = name; setTimeout(() => { box.hidden = true; ok(); }, 960); }),
+    leave: () => new Promise((ok) => { box.classList.add('leaving'); title.inert = false; if (name && document.title === 'Traiphum – The Three Worlds') document.title = name; /* a newly chosen world has already put its own */ setTimeout(() => { box.hidden = true; ok(); }, 960); }),
   };
 }

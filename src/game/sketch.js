@@ -3,7 +3,7 @@
 import Thread from './sketch.worker.js?worker&inline';
 import { Drawing, Pace } from './sketch.draw.js';
 const FILES = import.meta.glob('../sketch/*.{bin,webp}', { eager: true, query: '?url', import: 'default' }), file = (w, x) => FILES[`../sketch/${w}.${x}`], bytes = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer());
-const HEART = { 1: [760, 330], 2: [650, 330], 3: [720, 380], 4: [720, 330], 5: [760, 440], 6: [720, 250], south: [710, 250], west: [720, 300] }; // where the main palace stands: colouring begins there
+const HEART = { 1: [760, 330], 2: [650, 330], 3: [720, 380], 4: [720, 330], 5: [760, 440], 6: [720, 250], south: [710, 250], west: [720, 300], plaza: [800, 430] }; // where the main palace stands: colouring begins there
 
 export function sketchScreen($, { zoom, shift }) { // zoom(), shift(world): how the camera shows this window compared with the picture
   const title = $('title'), canvas = $('sketch'), pct = $('pct'), what = $('what'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let world = null, open = false, done = null, shown = 0, job = 0, send, stats = null;

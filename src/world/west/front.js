@@ -1,6 +1,6 @@
 // The way in: silver forecourt, the great gate with its three roofs, the elephants, the causeway and the round plaza where both roads meet.
 import { box, loft, lathe, tube, sheet, cutWall, rectPoly, circlePoly, flatPoly } from '../../core/geo.js';
-import { stairs, arcade, gable, crown, column, gemStone } from '../thai.js';
+import { stairs, arcade, gable, crown, column, gemStone, gilded } from '../thai.js';
 import { archPts, archTrim, drop, lantern } from '../palace.js';
 import { sweepRoof } from '../facade.js';
 import { lerp } from '../../core/util.js';
@@ -15,8 +15,9 @@ import { slab, ringFence, nagaRail, lily, pot, decal, pearls, flower, leaf, G } 
 
 const mirrorX = (c, fn) => { for (const s of [-1, 1]) c.at(0, 0, 0, 0, [s, 1, 1], () => fn(s)); };
 // Square marble pillar with golden foot, waist and lotus capital
-export function pillar(c, x, z, w, d, h) {
-  const P = rectPoly(w, d); c.at(x, 0, z, 0, 1, () => { c.add('marble', loft(P, [[0.4, 0], [0.4, 0.7], [0.2, 1.0], [0.2, 1.5], [0.32, 1.7], [0.32, 2.1]], { mode: 'offset', top: true })); c.add('column', loft(P, [[0, 2.0], [0, h - 1.6]], { mode: 'offset' }));
+export const pillar = (c, ...o) => gilded(c, () => pillarOf(c, ...o));
+function pillarOf(c, x, z, w, d, h) {
+  const P = rectPoly(w, d); c.at(x, 0, z, 0, 1, () => { c.add('marble', loft(P, [[0.4, 0], [0.4, 0.7], [0.2, 1.0], [0.2, 1.5], [0.32, 1.7], [0.32, 2.1]], { mode: 'offset', top: true })); c.add('column', loft(P, [[0, 2.0], [0, h - 1.6]], { mode: 'offset' })); for (const a of [-1, 1]) for (const b of [-1, 1]) c.add(G, box(0.16, h - 3.8, 0.16), (a * w) / 2, 2.0, (b * d) / 2);
     for (const [y, q] of [[2.0, 0.5], [h * 0.36, 0.42], [h * 0.7, 0.36]]) c.add('gold', loft(P, [[0.02, y], [0.14, y + 0.1], [0.14, y + q], [0.02, y + q + 0.12]], { mode: 'offset' })); c.add('gold', loft(P, [[0.02, h - 2.2], [0.16, h - 2.0], [0.05, h - 1.7], [0.42, h - 0.6], [0.46, h]], { mode: 'offset', top: true }));
     for (const f of [-1, 1]) for (let k = -1; k <= 1; k++) { c.add(G, leaf(w * 0.34, 1.7, 0.12, 0.2), k * w * 0.3, h - 2.0, f * (d / 2 + 0.06), f > 0 ? 0 : Math.PI); c.add(G, leaf(w * 0.32, 1.3, 0.1, 0.05), k * w * 0.3, 2.6, f * (d / 2 + 0.02), f > 0 ? 0 : Math.PI); } });
 }
